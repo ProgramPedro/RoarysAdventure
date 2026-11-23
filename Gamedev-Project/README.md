@@ -23,6 +23,15 @@ and enemies to dodge, is met, and the boss fight originally planned for HW #4 is
 already in as a first version.
 
 
+## Gameplay Video
+
+https://youtu.be/MJoa_4KcZnw
+
+Roughly three minutes, recorded from a normal launch. Shows the tower menu, the
+Top Floor boss fight in full including the parry and Sebastian joining at half
+health, an end condition, a restart without relaunching, and a short pass over
+Floors 1 to 3.
+
 ## Objective
 
 Roary, FIU's panther, climbs a tower to rescue Pawlina. Each floor of the tower
@@ -354,7 +363,7 @@ TunnelLevel.h.
 
 ## Gen AI Statement
 
-Generative AI was used to help with the syntax and to help guide us through building some dificult processes
+Generative AI was used to help with the syntax and to help guide us through building some dificult processes (Specifically Claude)
 
 Example prompts:
 
@@ -364,5 +373,6 @@ Example prompts:
 
 "I found some code for a recreation of the run game I want to build out similar mechanics so can you break down how this code works so I have a better understand for when i build my own" 
 
-"I am planning on making sure rocky enters a stunned state when hitting a wall. Could we utilize the clamp feature that has been implemented to alert when rocky has hit a wal" 
+"I am planning on making sure rocky enters a stunned state when hitting a wall. Could we utilize the clamp feature that has been implemented to alert when rocky has hit a wall" 
 
+Verified through consistent testing and reading through materials learned in close (powerpoints, videos, etc.)
