@@ -328,7 +328,8 @@ void BossScene::checkChargeContact() {
     const float dz = playerPos_.z - rockyPos_.z;
     const float reach = cfg::kF4RockyRadius + cfg::kF4PlayerRadius;
 
-    if (dx * dx + dz * dz <= reach * reach) {
+void BossScene::checkChargeContact() {
+    if (!isInvulnerable() && touchesPlayer(rockyPos_, cfg::kF4RockyRadius)) {
         takeHit();
     }
 }
@@ -354,15 +355,8 @@ void BossScene::checkParry() {
 }
 
 void BossScene::tryPunish() {
-    if (rockyState_ != RockyState::Stunned) {
-        return;
-    }
-
-    const float dx = playerPos_.x - rockyPos_.x;
-    const float dz = playerPos_.z - rockyPos_.z;
-    const float reach = cfg::kF4RockyPunishRange + cfg::kF4PlayerRadius;
-
-    if (dx * dx + dz * dz > reach * reach) {
+    if (rockyState_ != RockyState::Stunned ||
+        !touchesPlayer(rockyPos_, cfg::kF4RockyPunishRange)) {
         return;
     }
 
@@ -376,8 +370,88 @@ void BossScene::tryPunish() {
         setRockyState(RockyState::Beaten, 0.0f);
         victory_      = true;
         outcomeTimer_ = cfg::kF4VictoryTime;
+        return;
+    }
+
+    setRockyState(RockyState::Recover, cfg::kF4RockyRecoverTime);
+
+    if (rockyHealth_ == cfg::kF4SebJoinHealth) {
+        startSebAim();
+    }
+    if (rockyHealth_ == cfg::kF4OwlJoinHealth) {
+        owlPos_ = cfg::kF4OwlStartPos;
+        startOwlPass();
+    }
+}
+
+// Sebastian marks the spot where Roary is standing, and it blasts after a short delay
+void BossScene::startSebAim() {
+    blastPos_  = playerPos_;
+    sebAiming_ = true;
+    sebTimer_  = cfg::kF4BlastDelay;
+}
+
+// Sebastian aims, blasts, waits a moment, then aims again
+void BossScene::updateSebastian(float deltaTime) {
+    sebTimer_ -= deltaTime;
+    if (sebTimer_ > 0.0f) {
+        return;
+    }
+
+    if (sebAiming_) {
+        if (!isInvulnerable() && touchesPlayer(blastPos_, cfg::kF4BlastRadius)) {
+            takeHit();
+        }
+        sebAiming_ = false;
+        sebTimer_  = cfg::kF4SebWaitTime;
     } else {
-        setRockyState(RockyState::Recover, cfg::kF4RockyRecoverTime);
+        startSebAim();
+    }
+}
+
+// Owlsley flies across the arena through the middle, starting halfway through a zig
+void BossScene::startOwlPass() {
+    const float distance = std::sqrt(owlPos_.x * owlPos_.x + owlPos_.z * owlPos_.z);
+    owlForward_ = (distance > 0.01f) ? glm::vec2(-owlPos_.x, -owlPos_.z) / distance
+                                     : glm::vec2(0.0f, 1.0f);
+    owlZigTimer_ = cfg::kF4OwlZigTime * 0.5f;
+    owlResting_  = false;
+}
+
+// Owlsley zig zags across the arena and hurts Roary on contact. When he reaches the
+// edge he lands for a moment, then flies across again.
+void BossScene::updateOwlsley(float deltaTime) {
+    if (owlResting_) {
+        owlTimer_ -= deltaTime;
+        if (owlTimer_ <= 0.0f) {
+            startOwlPass();
+        }
+        return;
+    }
+
+    // Switch between the two diagonals every kF4OwlZigTime seconds
+    owlZigTimer_ -= deltaTime;
+    if (owlZigTimer_ <= 0.0f) {
+        owlZigTimer_ = cfg::kF4OwlZigTime;
+        owlZigSign_  = -owlZigSign_;
+    }
+
+    // The side direction is the forward direction turned 90 degrees
+    const glm::vec2 side(-owlForward_.y, owlForward_.x);
+    const glm::vec2 direction = glm::normalize(owlForward_ + side * owlZigSign_);
+    owlPos_.x += direction.x * cfg::kF4OwlSpeed * deltaTime;
+    owlPos_.z += direction.y * cfg::kF4OwlSpeed * deltaTime;
+
+    if (!isInvulnerable() && touchesPlayer(owlPos_, cfg::kF4OwlRadius)) {
+        takeHit();
+    }
+
+    // If the clamp had to move him, he reached the edge and lands
+    const glm::vec3 clamped = clampToArena(owlPos_, cfg::kF4OwlRadius);
+    if (clamped.x != owlPos_.x || clamped.z != owlPos_.z) {
+        owlPos_     = clamped;
+        owlResting_ = true;
+        owlTimer_   = cfg::kF4OwlRestTime;
     }
 }
 
@@ -447,6 +521,7 @@ void BossScene::update(float deltaTime) {
 
     updateDash(deltaTime);
     movePlayer(deltaTime);
+
     updateRocky(deltaTime);
 
     // After Rocky, so the health he just lost is what decides whether
@@ -454,6 +529,13 @@ void BossScene::update(float deltaTime) {
     // own timer - that is what makes their attacks overlap.
     updateIbis(deltaTime);
     tryPunish();
+
+    if (sebastianJoined()) {
+        updateSebastian(deltaTime);
+    }
+    if (owlsleyJoined()) {
+        updateOwlsley(deltaTime);
+    }
 }
 
 void BossScene::render() {
@@ -504,10 +586,10 @@ void BossScene::drawRocky() {
         tintColor = cfg::kF4RockyParryTint;
     } else if (rockyState_ == RockyState::Telegraph) {
         tint = 0.5f;
-        tintColor = cfg::kF4RockyTelegraphTint;
+        tintColor = cfg::kF4WarnTint;
     } else if (rockyState_ == RockyState::Stunned) {
         tint = 0.5f;
-        tintColor = cfg::kF4RockyStunTint;
+        tintColor = cfg::kF4StunTint;
     }
 
     mascots::drawBull(ctx().renderer, rockyPos_, cfg::kF4RockyHeight,

@@ -341,8 +341,27 @@ const float kF4ParryTextTime = 1.40f;   // how long PARRY! stays on screen
 
 const float kF4PlayerHitInvuln = 1.30f;
 
-const glm::vec3 kF4RockyTelegraphTint {0.961f, 0.200f, 0.200f};
-const glm::vec3 kF4RockyStunTint      {0.961f, 0.549f, 0.286f};
+const glm::vec3 kF4WarnTint           {0.961f, 0.200f, 0.200f};  // red, an attack is coming
+const glm::vec3 kF4StunTint           {0.961f, 0.549f, 0.286f};  // orange, Rocky can be hit
+
+// Rocky's helpers join the fight when his health drops to these values.
+// They cannot be hurt, they only attack.
+const int kF4SebJoinHealth = 4;
+const int kF4OwlJoinHealth = 2;
+
+// Sebastian. He blasts a circle where Roary is standing, waits, then aims again.
+const float     kF4SebWaitTime  = 2.00f;  // pause after each blast
+const float     kF4BlastRadius  = 2.50f;
+const float     kF4BlastDelay   = 1.40f;  // time Roary has to step out of the circle
+const glm::vec3 kF4SebPos {-6.0f, 0.0f, -3.0f};
+
+// Owlsley. He zig zags across the arena, then lands at the far side for a moment.
+const float     kF4OwlRadius    = 0.80f;
+const float     kF4OwlSpeed     = 7.0f;
+const float     kF4OwlZigTime   = 0.45f;  // seconds between switching diagonals
+const float     kF4OwlRestTime  = 1.50f;  // how long he stays landed before flying again
+const float     kF4OwlFlyHeight = 0.80f;  // how high he hovers while flying
+const glm::vec3 kF4OwlStartPos {0.0f, 0.0f, -8.0f};
 
 // Brighter and more yellow than the stun orange, so a parry does not read as
 // "he is stunned already".

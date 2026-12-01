@@ -35,7 +35,7 @@ Floor 2, The Shifting Tunnel: reach the end of the tunnel without falling off.
 
 Floor 3, Silent Paws: collect all four paws without getting caught, then exit through the door.
 
-Top Floor, Rival Showdown: beat Rocky the bull by making him crash into the wall, then touching him while he is stunned.
+Top Floor, Rival Showdown: beat Rocky the bull while Sebastian and Owlsley join in to help him.
 
 ## Controls
 

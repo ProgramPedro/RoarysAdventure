@@ -94,6 +94,8 @@ private:
 
     void drawArena();
     void drawRocky();
+    void drawSebastian();
+    void drawOwlsley();
     void drawPlayer();
     void drawUi();
 
