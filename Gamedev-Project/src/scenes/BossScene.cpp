@@ -319,14 +319,14 @@ void BossScene::checkSlamContact() {
     }
 }
 
-void BossScene::checkChargeContact() {
-    if (isInvulnerable()) {
-        return;
-    }
-
-    const float dx = playerPos_.x - rockyPos_.x;
-    const float dz = playerPos_.z - rockyPos_.z;
-    const float reach = cfg::kF4RockyRadius + cfg::kF4PlayerRadius;
+// Circle against circle on the floor plane. Shared by everything that can
+// make contact with Roary, so the three bosses all judge a hit the same way.
+bool BossScene::touchesPlayer(const glm::vec3& position, float radius) const {
+    const float dx = playerPos_.x - position.x;
+    const float dz = playerPos_.z - position.z;
+    const float reach = radius + cfg::kF4PlayerRadius;
+    return dx * dx + dz * dz <= reach * reach;
+}
 
 void BossScene::checkChargeContact() {
     if (!isInvulnerable() && touchesPlayer(rockyPos_, cfg::kF4RockyRadius)) {
@@ -375,85 +375,127 @@ void BossScene::tryPunish() {
 
     setRockyState(RockyState::Recover, cfg::kF4RockyRecoverTime);
 
-    if (rockyHealth_ == cfg::kF4SebJoinHealth) {
-        startSebAim();
-    }
-    if (rockyHealth_ == cfg::kF4OwlJoinHealth) {
-        owlPos_ = cfg::kF4OwlStartPos;
-        startOwlPass();
-    }
 }
 
-// Sebastian marks the spot where Roary is standing, and it blasts after a short delay
-void BossScene::startSebAim() {
-    blastPos_  = playerPos_;
-    sebAiming_ = true;
-    sebTimer_  = cfg::kF4BlastDelay;
+
+
+// Lays out the next crossing. The line starts outside the rim, zig zags
+// through alternating corners, and ends outside the far rim, so he enters and
+// leaves the arena rather than popping in and out of it.
+void BossScene::planOwlPass() {
+    // A new angle every pass, so the player cannot learn one safe spot.
+    owlEntryDeg_ += cfg::kF4OwlAngleStep;
+
+    const float entryRad = glm::radians(owlEntryDeg_);
+    const float reach = cfg::kF4ArenaRadius + cfg::kF4OwlEntryMargin;
+
+    const glm::vec3 entry(std::sin(entryRad) * reach, 0.0f,
+                          std::cos(entryRad) * reach);
+    const glm::vec3 exit = -entry;   // straight across, out the far side
+
+    // The straight line from entry to exit, and the direction at right angles
+    // to it. Offsetting the middle corners along that perpendicular is what
+    // bends the line into a zig zag.
+    const glm::vec3 along = exit - entry;
+    const float length = std::sqrt(along.x * along.x + along.z * along.z);
+    const glm::vec3 side = (length > 0.01f)
+        ? glm::vec3(-along.z / length, 0.0f, along.x / length)
+        : glm::vec3(1.0f, 0.0f, 0.0f);
+
+    const int last = cfg::kF4OwlPathPoints - 1;
+
+    for (int i = 0; i <= last; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(last);
+        const glm::vec3 base = entry + along * t;
+
+        // Ends stay on the straight line; only the middle corners swing, and
+        // they alternate sides. Without the zero at both ends he would enter
+        // and leave at an angle to the arena instead of crossing it.
+        const float swing = (i == 0 || i == last)
+            ? 0.0f
+            : cfg::kF4OwlZigSwing * ((i % 2 == 0) ? 1.0f : -1.0f);
+
+        owlPath_[static_cast<std::size_t>(i)] = base + side * swing;
+    }
+
+    owlPos_  = owlPath_[0];
+    owlLeg_  = 0;
+    owlLegT_ = 0.0f;
 }
 
-// Sebastian aims, blasts, waits a moment, then aims again
-void BossScene::updateSebastian(float deltaTime) {
-    sebTimer_ -= deltaTime;
-    if (sebTimer_ > 0.0f) {
+// Telegraph, cross, leave, repeat. He is only dangerous while Flying, and the
+// path has been on the deck for kF4OwlTelegraphTime before that starts.
+void BossScene::updateOwlsley(float deltaTime) {
+    if (owlState_ == OwlState::Away) {
+        if (rockyHealth_ <= cfg::kF4OwlJoinHealth && rockyHealth_ > 0) {
+            planOwlPass();
+            owlState_ = OwlState::Telegraph;
+            owlTimer_ = cfg::kF4OwlTelegraphTime;
+        }
         return;
     }
 
-    if (sebAiming_) {
-        if (!isInvulnerable() && touchesPlayer(blastPos_, cfg::kF4BlastRadius)) {
+    owlTimer_ = std::max(0.0f, owlTimer_ - deltaTime);
+
+    switch (owlState_) {
+    case OwlState::Telegraph:
+        // He waits offstage at the entry point while the line is up.
+        if (owlTimer_ <= 0.0f) {
+            owlState_ = OwlState::Flying;
+        }
+        break;
+
+    case OwlState::Flying: {
+        const int last = cfg::kF4OwlPathPoints - 1;
+
+        // Walk along the current leg at a fixed speed. Converting the speed
+        // into "fraction of this leg per second" keeps him moving at the same
+        // rate whether a leg is long or short.
+        const glm::vec3& from = owlPath_[static_cast<std::size_t>(owlLeg_)];
+        const glm::vec3& to   = owlPath_[static_cast<std::size_t>(owlLeg_ + 1)];
+
+        const float dx = to.x - from.x;
+        const float dz = to.z - from.z;
+        const float legLength = std::sqrt(dx * dx + dz * dz);
+
+        if (legLength > 0.01f) {
+            owlLegT_ += (cfg::kF4OwlFlySpeed / legLength) * deltaTime;
+        } else {
+            owlLegT_ = 1.0f;
+        }
+
+        while (owlLegT_ >= 1.0f && owlLeg_ < last - 1) {
+            owlLegT_ -= 1.0f;
+            ++owlLeg_;
+        }
+
+        owlPos_ = from + (to - from) * std::min(owlLegT_, 1.0f);
+
+        if (!isInvulnerable() && touchesPlayer(owlPos_, cfg::kF4OwlRadius)) {
             takeHit();
         }
-        sebAiming_ = false;
-        sebTimer_  = cfg::kF4SebWaitTime;
-    } else {
-        startSebAim();
-    }
-}
 
-// Owlsley flies across the arena through the middle, starting halfway through a zig
-void BossScene::startOwlPass() {
-    const float distance = std::sqrt(owlPos_.x * owlPos_.x + owlPos_.z * owlPos_.z);
-    owlForward_ = (distance > 0.01f) ? glm::vec2(-owlPos_.x, -owlPos_.z) / distance
-                                     : glm::vec2(0.0f, 1.0f);
-    owlZigTimer_ = cfg::kF4OwlZigTime * 0.5f;
-    owlResting_  = false;
-}
-
-// Owlsley zig zags across the arena and hurts Roary on contact. When he reaches the
-// edge he lands for a moment, then flies across again.
-void BossScene::updateOwlsley(float deltaTime) {
-    if (owlResting_) {
-        owlTimer_ -= deltaTime;
-        if (owlTimer_ <= 0.0f) {
-            startOwlPass();
+        // Off the far side: go away and line up another crossing.
+        if (owlLeg_ >= last - 1 && owlLegT_ >= 1.0f) {
+            owlState_ = OwlState::Gone;
+            owlTimer_ = cfg::kF4OwlGapTime;
         }
-        return;
+        break;
     }
 
-    // Switch between the two diagonals every kF4OwlZigTime seconds
-    owlZigTimer_ -= deltaTime;
-    if (owlZigTimer_ <= 0.0f) {
-        owlZigTimer_ = cfg::kF4OwlZigTime;
-        owlZigSign_  = -owlZigSign_;
-    }
+    case OwlState::Gone:
+        if (owlTimer_ <= 0.0f) {
+            planOwlPass();
+            owlState_ = OwlState::Telegraph;
+            owlTimer_ = cfg::kF4OwlTelegraphTime;
+        }
+        break;
 
-    // The side direction is the forward direction turned 90 degrees
-    const glm::vec2 side(-owlForward_.y, owlForward_.x);
-    const glm::vec2 direction = glm::normalize(owlForward_ + side * owlZigSign_);
-    owlPos_.x += direction.x * cfg::kF4OwlSpeed * deltaTime;
-    owlPos_.z += direction.y * cfg::kF4OwlSpeed * deltaTime;
-
-    if (!isInvulnerable() && touchesPlayer(owlPos_, cfg::kF4OwlRadius)) {
-        takeHit();
-    }
-
-    // If the clamp had to move him, he reached the edge and lands
-    const glm::vec3 clamped = clampToArena(owlPos_, cfg::kF4OwlRadius);
-    if (clamped.x != owlPos_.x || clamped.z != owlPos_.z) {
-        owlPos_     = clamped;
-        owlResting_ = true;
-        owlTimer_   = cfg::kF4OwlRestTime;
+    case OwlState::Away:
+        break;
     }
 }
+
 
 void BossScene::takeHit() {
     hearts_ = std::max(0, hearts_ - 1);
@@ -493,6 +535,13 @@ void BossScene::resetFight() {
     ibisMarkPos_        = glm::vec3(0.0f);
     ibisEntryTextTimer_ = 0.0f;
 
+    owlState_    = OwlState::Away;
+    owlTimer_    = 0.0f;
+    owlPos_      = glm::vec3(0.0f);
+    owlLeg_      = 0;
+    owlLegT_     = 0.0f;
+    owlEntryDeg_ = 0.0f;
+
     outcomeTimer_ = 0.0f;
     victory_      = false;
 }
@@ -530,9 +579,6 @@ void BossScene::update(float deltaTime) {
     updateIbis(deltaTime);
     tryPunish();
 
-    if (sebastianJoined()) {
-        updateSebastian(deltaTime);
-    }
     if (owlsleyJoined()) {
         updateOwlsley(deltaTime);
     }
@@ -559,9 +605,11 @@ void BossScene::render() {
 
     drawArena();
     drawSlamMark();   // on the deck, so it sits under everything standing on it
+    drawOwlPath();    // same - the telegraph lies under the characters
     drawOpeningRing();
     drawRocky();
     drawIbis();
+    drawOwlsley();
     drawPlayer();
     drawUi();
 }
@@ -664,6 +712,86 @@ void BossScene::drawIbis() {
 
     mascots::drawIbis(renderer, ibisPos_, cfg::kF4IbisModelHeight, ibisFacingDeg_);
 }
+
+// Owlsley zig zags across the arena and rests at the rim before flying again.
+// He is drawn from primitives rather than the shared mascot model because he
+// The zig zag drawn on the deck while he lines up. This is the whole dodge:
+// the player reads the line and stands off it. Once he is moving the line
+// comes down, because by then the bird itself is the warning.
+void BossScene::drawOwlPath() {
+    if (owlState_ != OwlState::Telegraph) {
+        return;
+    }
+
+    Renderer& renderer = ctx().renderer;
+
+    // Brightens as the crossing approaches, the same way Rocky's lane and
+    // Sebastian's circle do, so all three telegraphs read the same way.
+    const float progress = (cfg::kF4OwlTelegraphTime > 0.0f)
+        ? 1.0f - (owlTimer_ / cfg::kF4OwlTelegraphTime)
+        : 1.0f;
+    const float alpha = cfg::kF4OwlPathAlpha * (0.40f + progress * 0.60f);
+
+    renderer.setDepthWrite(false);
+
+    // One flat box per leg, each rotated to lie along it. Drawing the path as
+    // segments rather than one shape is what lets it bend.
+    for (int i = 0; i + 1 < cfg::kF4OwlPathPoints; ++i) {
+        const glm::vec3& from = owlPath_[static_cast<std::size_t>(i)];
+        const glm::vec3& to   = owlPath_[static_cast<std::size_t>(i + 1)];
+
+        const float dx = to.x - from.x;
+        const float dz = to.z - from.z;
+        const float length = std::sqrt(dx * dx + dz * dz);
+        if (length < 0.01f) {
+            continue;
+        }
+
+        const glm::vec3 middle = (from + to) * 0.5f;
+        const float angleDeg = glm::degrees(std::atan2(dx, dz));
+
+        renderer.drawBox(
+            makeTransform(glm::vec3(middle.x, 0.035f, middle.z),
+                          glm::vec3(cfg::kF4OwlPathWidth, 0.02f, length),
+                          glm::vec3(0.0f, angleDeg, 0.0f)),
+            cfg::kF4OwlPathColor, alpha, 1.0f);
+    }
+
+    renderer.setDepthWrite(true);
+}
+
+// Owlsley himself, only while he is actually crossing. Between passes he is
+// offstage and nothing is drawn.
+void BossScene::drawOwlsley() {
+    if (owlState_ != OwlState::Flying) {
+        return;
+    }
+
+    Renderer& renderer = ctx().renderer;
+
+    const glm::vec3 feet = owlPos_ + glm::vec3(0.0f, cfg::kF4OwlFlyHeight, 0.0f);
+    const glm::vec3 head = feet + glm::vec3(0.0f, 1.70f, 0.0f);
+
+    // Shadow on the deck, so his position reads even though he is airborne.
+    renderer.setDepthWrite(false);
+    renderer.drawCylinderAt(glm::vec3(owlPos_.x, 0.015f, owlPos_.z),
+                            glm::vec3(cfg::kF4OwlRadius * 2.2f, 0.02f,
+                                      cfg::kF4OwlRadius * 2.2f),
+                            cfg::kF4IbisShadow, cfg::kF4IbisShadowAlpha, 1.0f);
+    renderer.setDepthWrite(true);
+
+    renderer.drawSphereAt(feet + glm::vec3(0.0f, 0.90f, 0.0f),
+                          glm::vec3(1.00f, 1.00f, 0.85f), cfg::kOwlJersey);
+    renderer.drawSphereAt(head, glm::vec3(1.05f, 0.90f, 0.90f), cfg::kOwlBody);
+
+    mascots::drawEyePair(renderer, head + glm::vec3(0.0f, 0.08f, 0.36f), 0.48f, 0.28f,
+                         cfg::kOwlEye, cfg::kEyeDark);
+
+    // The signature orange brow, which is what makes him read as FAU's owl.
+    renderer.drawBoxAt(head + glm::vec3(0.0f, 0.30f, 0.38f),
+                       glm::vec3(0.80f, 0.12f, 0.12f), cfg::kOwlBrow);
+}
+
 
 void BossScene::drawPlayer() {
     const float tint = isInvulnerable() ? cfg::kF4InvulnTintMix : 0.0f;

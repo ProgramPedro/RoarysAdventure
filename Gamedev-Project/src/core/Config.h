@@ -314,7 +314,10 @@ const int kF4MaxHearts = 3;
 // Six health, so the fight lasts either six plain punches or three parried
 // ones. That keeps both routes to victory the same length and makes the parry
 // a shortcut in effort rather than in hits needed.
-const int   kF4RockyHealth     = 6;
+// Ten health, split into three phases of roughly equal length: Rocky alone
+// down to 7, Sebastian from 7, Owlsley from 4. A parry takes two, so the fight
+// is ten plain hits or five parried ones.
+const int   kF4RockyHealth     = 10;
 const float kF4RockyRadius     = 0.75f;
 const float kF4RockyHeight     = 2.30f;
 const float kF4RockyWalkSpeed  = 1.60f;
@@ -347,21 +350,39 @@ const glm::vec3 kF4StunTint           {0.961f, 0.549f, 0.286f};  // orange, Rock
 // Rocky's helpers join the fight when his health drops to these values.
 // They cannot be hurt, they only attack.
 const int kF4SebJoinHealth = 4;
-const int kF4OwlJoinHealth = 2;
+const int kF4OwlJoinHealth = 4;   // six hits in, so he shares the last stretch
 
-// Sebastian. He blasts a circle where Roary is standing, waits, then aims again.
-const float     kF4SebWaitTime  = 2.00f;  // pause after each blast
-const float     kF4BlastRadius  = 2.50f;
-const float     kF4BlastDelay   = 1.40f;  // time Roary has to step out of the circle
-const glm::vec3 kF4SebPos {-6.0f, 0.0f, -3.0f};
+// ---------------------------------------------------------------------------
+// OWLSLEY'S PASSES
+//
+// He does not circle inside the arena. He comes in from OUTSIDE it, crosses on
+// a zig zag, and leaves out the far side - then does it again on a new line.
+//
+// The path is drawn on the deck first and held there while he lines up, so the
+// dodge is "read the line, stand somewhere else" rather than "react to a bird
+// that is already moving at you". That telegraph is what keeps three bosses
+// attacking at once fair.
+// ---------------------------------------------------------------------------
+const float kF4OwlRadius    = 0.80f;   // body radius, for contact
+const float kF4OwlFlyHeight = 0.80f;   // how low he skims the deck
+const float kF4OwlFlySpeed  = 15.0f;   // along the path
 
-// Owlsley. He zig zags across the arena, then lands at the far side for a moment.
-const float     kF4OwlRadius    = 0.80f;
-const float     kF4OwlSpeed     = 7.0f;
-const float     kF4OwlZigTime   = 0.45f;  // seconds between switching diagonals
-const float     kF4OwlRestTime  = 1.50f;  // how long he stays landed before flying again
-const float     kF4OwlFlyHeight = 0.80f;  // how high he hovers while flying
-const glm::vec3 kF4OwlStartPos {0.0f, 0.0f, -8.0f};
+// The shape of the zig zag. More points means tighter switchbacks; the swing
+// is how far off the straight line each corner sits.
+const int   kF4OwlPathPoints = 7;      // corners including entry and exit
+const float kF4OwlZigSwing   = 4.20f;
+const float kF4OwlEntryMargin = 3.00f; // how far outside the rim he starts
+
+const float kF4OwlTelegraphTime = 1.40f;  // path visible before he sets off
+const float kF4OwlGapTime       = 1.60f;  // offstage between passes
+
+// Each pass comes in at a different angle, so the player cannot camp one spot.
+const float kF4OwlAngleStep = 71.0f;   // degrees added per pass; coprime-ish
+                                       // with 360 so the lines keep varying
+
+const glm::vec3 kF4OwlPathColor {0.949f, 0.361f, 0.098f};  // FAU orange
+const float     kF4OwlPathAlpha = 0.30f;
+const float     kF4OwlPathWidth = 1.60f;
 
 // Brighter and more yellow than the stun orange, so a parry does not read as
 // "he is stunned already".
@@ -384,7 +405,7 @@ const glm::vec3 kF4RockyParryTint     {1.000f, 0.631f, 0.141f};
 // telegraph starts - it does not follow the player - so walking out of it is
 // always possible.
 // ---------------------------------------------------------------------------
-const int   kF4IbisJoinHealth = 3;      // half of kF4RockyHealth
+const int   kF4IbisJoinHealth = 7;      // three hits in
 
 const float kF4IbisRadius      = 0.55f; // body radius, for the landing check
 const float kF4IbisModelHeight = 1.45f;

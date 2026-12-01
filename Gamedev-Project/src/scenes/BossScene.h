@@ -14,11 +14,17 @@
 // cannot be damaged - Rocky is the ring leader, so the floor ends when HE does
 // - and his attack is an aerial slam that marks a circle on the deck before it
 // lands.
+//
+// Owlsley joins later still, at cfg::kF4OwlJoinHealth, so the last stretch has
+// all three at once: Rocky charging along the ground, Sebastian slamming from
+// above, and Owlsley zig zagging across the arena. Like Sebastian he cannot be
+// hurt; only Rocky's health ends the fight.
 
 
 #include "core/Config.h"
 #include "core/Scene.h"
 
+#include <array>
 #include <glm/vec2.hpp>
 #include <glm/vec3.hpp>
 
@@ -94,8 +100,31 @@ private:
 
     void drawArena();
     void drawRocky();
-    void drawSebastian();
+    void drawOwlPath();
     void drawOwlsley();
+
+    // True once Rocky is worn down far enough for Owlsley to join. Sebastian
+    // has his own check inside updateIbis.
+    bool owlsleyJoined() const { return rockyHealth_ <= cfg::kF4OwlJoinHealth; }
+
+    // Circle against circle on the floor plane, shared by every boss that can
+    // touch Roary so they all judge a hit the same way.
+    bool touchesPlayer(const glm::vec3& position, float radius) const;
+
+    // Owlsley's passes. He crosses from outside the arena to outside the other
+    // side along a zig zag that is drawn on the deck first, then leaves and
+    // comes back on a new line.
+    enum class OwlState {
+        Away,       // not in the fight yet
+        Telegraph,  // the path is on the deck and he is lining up
+        Flying,     // crossing, dangerous on contact
+        Gone        // offstage between passes
+    };
+
+    // Works out the next zig zag and shows it. The line runs from outside the
+    // rim, through alternating corners, to outside the far rim.
+    void planOwlPass();
+    void updateOwlsley(float deltaTime);
     void drawPlayer();
     void drawUi();
 
@@ -127,6 +156,25 @@ private:
     glm::vec3 ibisMarkPos_{0.0f};
 
     float ibisEntryTextTimer_ = 0.0f;
+
+    // --- Owlsley -------------------------------------------------------------
+    OwlState  owlState_ = OwlState::Away;
+    float     owlTimer_ = 0.0f;
+    glm::vec3 owlPos_{0.0f};
+
+    // The corners of the current pass, entry first and exit last. Both ends
+    // sit OUTSIDE the arena, which is what makes him fly in and out rather
+    // than appear and disappear.
+    std::array<glm::vec3, cfg::kF4OwlPathPoints> owlPath_{};
+
+    // Which leg of the path he is on, and how far along it. Splitting it this
+    // way means one speed drives the whole crossing whatever shape the zig
+    // zag happens to be.
+    int   owlLeg_  = 0;
+    float owlLegT_ = 0.0f;
+
+    // Rotates every pass so the lines keep changing.
+    float owlEntryDeg_ = 0.0f;
 
     float     dashTimer_    = 0.0f;
     float     dashCooldown_ = 0.0f;
