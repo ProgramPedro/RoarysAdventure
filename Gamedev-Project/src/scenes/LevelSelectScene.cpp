@@ -618,9 +618,8 @@ void LevelSelectScene::drawBossProps(float centerY, bool locked) {
 
     drawOwl (glm::vec3(-0.35f, floorY, kBossZ), locked);
     drawIbis(glm::vec3( 0.95f, floorY, kBossZ), locked);
-    // The shared model from core/MascotModels. Passing the locked fade as the
-    // tint reproduces shade() exactly: mix(colour, kLockedGrey, kLockedFade)
-    // when locked, and mix(colour, anything, 0) == colour when not.
+    // The shared model, so the bull in the menu and the bull you fight on
+    // Floor 4 are the same creature.
     mascots::drawBull(renderer, glm::vec3( 2.10f, floorY, kBossZ),
                       mascots::kBullNaturalHeight, 0.0f,
                       locked ? cfg::kLockedFade : 0.0f, cfg::kLockedGrey);
@@ -825,8 +824,6 @@ void LevelSelectScene::drawIbis(const glm::vec3& feetPosition, bool locked) {
 }
 
 
-//-----------------------------------------------------------------------------
-// Selection frame, lock icon, Roary
 //-----------------------------------------------------------------------------
 void LevelSelectScene::drawSelectionFrame(int floorIndex) {
     Renderer& renderer = ctx().renderer;

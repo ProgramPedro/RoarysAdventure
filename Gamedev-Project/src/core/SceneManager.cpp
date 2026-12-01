@@ -1,10 +1,13 @@
+// Implements the deferred scene switch: a request is recorded, then applied once
+// the frame is done by cleaning up the old scene and initializing the new one. If
+// two requests land in the same frame the last one wins. This is the only file
+// that knows the concrete scene classes.
+
 #include "core/SceneManager.h"
 
 #include "core/Scene.h"
 #include "core/SceneContext.h"
 
-// The concrete scenes are included HERE and nowhere else, which keeps the rest
-// of the engine from depending on any particular level.
 #include "scenes/LevelSelectScene.h"
 #include "scenes/PlatformerScene.h"
 #include "scenes/TunnelScene.h"
@@ -18,8 +21,6 @@ void SceneManager::requestScene(SceneId id) {
         return;
     }
 
-    // If two requests land in the same frame, the last one wins. That is the
-    // least surprising behavior, and in practice it does not happen.
     pendingId_ = id;
     switchPending_ = true;
 }
@@ -29,7 +30,6 @@ std::unique_ptr<Scene> SceneManager::createScene(SceneId id) {
         case SceneId::LevelSelect:
             return std::make_unique<LevelSelectScene>();
 
-        // One scene per floor
         case SceneId::Floor1: return std::make_unique<PlatformerScene>();
         case SceneId::Floor2: return std::make_unique<TunnelScene>();
         case SceneId::Floor3: return std::make_unique<StealthScene>();
@@ -50,7 +50,6 @@ void SceneManager::applyPendingSwitch(SceneContext& context) {
     const SceneId targetId = pendingId_;
     pendingId_ = SceneId::None;
 
-    // Let the outgoing scene release anything it owns before it disappears.
     if (current_ != nullptr) {
         std::cout << "[SceneManager] leaving " << current_->name() << '\n';
         current_->cleanup();
@@ -65,8 +64,6 @@ void SceneManager::applyPendingSwitch(SceneContext& context) {
         return;
     }
 
-    // Give the scene its shared context BEFORE init(), so init() can already
-    // use the renderer and read GameProgress.
     nextScene->attach(&context);
 
     if (!nextScene->init()) {

@@ -101,8 +101,14 @@ bool PlatformerScene::init() {
     goalHoldTimer_ = 0.0f;
     elapsedTime_ = 0.0f;
 
-    player_ = Aabb::fromCenterSize(level1::kSpawnPoint, cfg::plat::kPlayerSize);
-    lastSafePosition_ = level1::kSpawnPoint;
+    // --at on the command line starts you somewhere else, for playtesting a
+    // particular fork without replaying everything before it.
+    const glm::vec3 start = ctx().debugStart.overridePosition
+                          ? ctx().debugStart.position
+                          : level1::kSpawnPoint;
+
+    player_ = Aabb::fromCenterSize(start, cfg::plat::kPlayerSize);
+    lastSafePosition_ = start;
     velocity_ = glm::vec3(0.0f);
     grounded_ = false;
     jumping_ = false;
@@ -654,6 +660,9 @@ void PlatformerScene::drawWorld() {
                            cfg::plat::kMovingPlatform);
     }
 
+    // --- route signs ---------------------------------------------------------
+    drawRouteSigns();
+
     // --- item blocks ---------------------------------------------------------
     for (int i = 0; i < level1::kItemBlockCount; ++i) {
         const bool used = itemBlockUsed_[static_cast<std::size_t>(i)];
@@ -768,6 +777,116 @@ void PlatformerScene::drawWorld() {
 }
 
 //-----------------------------------------------------------------------------
+// The signposts at the two forks.
+//
+// A post with a colored panel on it, drawn in the world so it sits in the
+// scene properly, plus a screen-space label added later by drawSignLabels().
+// The panel color alone carries the message - green for the safe branch,
+// amber for the risky one - so the sign still reads if the text is too far
+// away to be drawn.
+//
+// These are NOT added to solids_, so Roary walks straight through them.
+//-----------------------------------------------------------------------------
+void PlatformerScene::drawRouteSigns() {
+    Renderer& renderer = ctx().renderer;
+    using namespace cfg::plat;
+
+    for (int i = 0; i < level1::kRouteSignCount; ++i) {
+        const level1::RouteSignDef& sign = level1::kRouteSigns[i];
+        const bool risky = (sign.risk == level1::RouteRisk::Risky);
+        const glm::vec3 accent = risky ? kSignRiskColor : kSignSafeColor;
+
+        // The post, standing on the floor.
+        renderer.drawBoxAt(sign.base + glm::vec3(0.0f, kSignPostHeight * 0.5f, 0.0f),
+                           kSignPostSize, kSignPostColor);
+
+        // The panel. Faces the camera, which never rotates on this floor, so
+        // no rotation is needed - it is just a thin box in the XY plane.
+        const glm::vec3 panelCenter = sign.base + glm::vec3(0.0f, kSignPostHeight, 0.0f);
+        renderer.drawBoxAt(panelCenter, kSignPanelSize, kSignPostColor);
+
+        // A bright face on the front of the panel, pushed proud of the board
+        // so the two are not coplanar and cannot z-fight.
+        renderer.drawBoxAt(panelCenter + glm::vec3(0.0f, 0.0f, kSignPanelSize.z * 0.56f),
+                           glm::vec3(kSignPanelSize.x * 0.90f, kSignPanelSize.y * 0.74f,
+                                     kSignPanelSize.z * 0.22f),
+                           accent, 1.0f, 0.45f);
+
+        // An arrow-ish chevron under the panel pointing down the branch, so
+        // the sign says WHICH WAY and not just "something is here". The risky
+        // branches all run toward the camera and the safe ones away from it,
+        // which is what the sign of the offset below encodes.
+        const float toward = risky ? 1.0f : -1.0f;
+        for (int step = 0; step < 3; ++step) {
+            const float t = static_cast<float>(step);
+            renderer.drawBoxAt(sign.base + glm::vec3(0.0f, 0.12f, toward * (0.55f + t * 0.55f)),
+                               glm::vec3(0.62f - t * 0.14f, 0.07f, 0.20f),
+                               accent, 0.55f - t * 0.13f, 1.0f);
+        }
+
+        // A soft pulse on the panel edge so the signs catch the eye at the
+        // moment you arrive at the fork rather than after you have jumped.
+        const float pulse = 0.5f + 0.5f * std::sin(elapsedTime_ * 2.6f + static_cast<float>(i));
+        renderer.drawBoxAt(panelCenter + glm::vec3(0.0f, kSignPanelSize.y * 0.5f, 0.0f),
+                           glm::vec3(kSignPanelSize.x * 1.02f, 0.06f, kSignPanelSize.z * 1.3f),
+                           accent, 0.35f + 0.45f * pulse, 1.0f);
+    }
+}
+
+//-----------------------------------------------------------------------------
+// The text on the signs.
+//
+// Drawn in screen space rather than as 3D letters: the font is a bitmap one
+// that only knows how to draw flat, and projecting the panel's position into
+// screen coordinates gives the same result for far less work. Labels fade out
+// with distance so distant forks do not clutter the view.
+//-----------------------------------------------------------------------------
+void PlatformerScene::drawSignLabels() {
+    Renderer& renderer = ctx().renderer;
+    TextRenderer& text = renderer.text();
+    using namespace cfg::plat;
+
+    for (int i = 0; i < level1::kRouteSignCount; ++i) {
+        const level1::RouteSignDef& sign = level1::kRouteSigns[i];
+
+        // Two anchors, both in WORLD space and stacked above the panel. Using
+        // world positions rather than a fixed pixel offset means the two lines
+        // spread apart as you get close, exactly like the sign itself does.
+        const float panelTop = kSignPostHeight + kSignPanelSize.y * 0.5f;
+        const glm::vec3 titleAt  = sign.base + glm::vec3(0.0f, panelTop + 1.05f, 0.0f);
+        const glm::vec3 detailAt = sign.base + glm::vec3(0.0f, panelTop + 0.45f, 0.0f);
+
+        const float distance = glm::length(titleAt - player_.center);
+        if (distance > kSignLabelRange) continue;
+
+        glm::vec3 titleScreen(0.0f);
+        glm::vec3 detailScreen(0.0f);
+        const int fbWidth = ctx().framebufferWidth;
+        const int fbHeight = ctx().framebufferHeight;
+        if (!worldToScreen(titleAt, renderer.viewProjection(), fbWidth, fbHeight, titleScreen) ||
+            !worldToScreen(detailAt, renderer.viewProjection(), fbWidth, fbHeight, detailScreen)) {
+            continue;   // behind the camera
+        }
+
+        // Full strength up close, gone by the time you are a fork away.
+        const float fade = std::clamp((kSignLabelRange - distance) / (kSignLabelRange * 0.40f),
+                                      0.0f, 1.0f);
+
+        // Text grows as you approach, so the sign you are standing at is the
+        // one that reads loudest. Clamped at both ends so it never gets silly.
+        const float nearness = std::clamp(10.0f / std::max(distance, 1.0f), 0.70f, 1.45f);
+
+        const bool risky = (sign.risk == level1::RouteRisk::Risky);
+        const glm::vec3 accent = risky ? kSignRiskColor : kSignSafeColor;
+
+        text.drawCentered(sign.title, titleScreen.x, titleScreen.y,
+                          2.6f * uiScale_ * nearness, accent, fade);
+        text.drawCentered(sign.detail, detailScreen.x, detailScreen.y,
+                          1.7f * uiScale_ * nearness, cfg::kTextPrimary, fade * 0.85f);
+    }
+}
+
+//-----------------------------------------------------------------------------
 // The enemies are original creatures, built from the same rounded primitives
 // as the mascots so they sit in the same world.
 //-----------------------------------------------------------------------------
@@ -840,6 +959,9 @@ void PlatformerScene::drawHud() {
     const auto px = [this](float designPixels) { return designPixels * uiScale_; };
 
     text.begin(ctx().framebufferWidth, ctx().framebufferHeight);
+
+    // World-anchored labels first, so the HUD proper draws on top of them.
+    drawSignLabels();
 
     const cfg::FloorInfo& info = cfg::kFloorInfo[0];
     text.drawCentered(info.name, centerX, px(26.0f),

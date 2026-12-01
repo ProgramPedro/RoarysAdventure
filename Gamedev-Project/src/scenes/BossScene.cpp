@@ -1,7 +1,17 @@
-// BossScene.cpp, Top floor, Rival Showdown
-// Rocky loops through Waiting, Telegraph, Charging, Stunned and Recover. Dodge his charge so
-// he hits the wall, then touch him while he is stunned to damage him. Beating Rocky wins.
-// As his health drops, Sebastian and then Owlsley join in. They cannot be hurt, they only attack.
+// Runs the boss fight. Rocky cycles through waiting, telegraphing, charging,
+// stunned and recovering, so his charge has to be dodged rather than blocked.
+// Dashing carries Roary clear and makes him briefly invulnerable, on a cooldown,
+// and touching Rocky while he is stunned takes health off him. The scene shows a
+// win or lose message once either side runs out.
+//
+// Dashing past Rocky while he is charging parries him, and the next punish then
+// takes two health off instead of one. Because the dash is also the way out of a
+// charge, going for a parry means spending the escape to earn the bonus.
+//
+// Once Rocky is down to half health Sebastian joins and the rest of the fight
+// has both of them going at once: Rocky charging along the ground and Sebastian
+// slamming down from above. Sebastian cannot be hurt - Rocky is the ring leader
+// and beating him ends the floor - so the bird is purely something to dodge.
 
 #include "scenes/BossScene.h"
 
@@ -60,7 +70,6 @@ void BossScene::handleInput(const Input& input) {
     }
 }
 
-// A short burst that cannot be steered, and Roary cannot be hurt while it lasts
 void BossScene::startDash() {
     if (dashCooldown_ > 0.0f || dashTimer_ > 0.0f) {
         return;
@@ -87,7 +96,6 @@ void BossScene::updateDash(float deltaTime) {
     }
 }
 
-// If the position is too far from the centre, scale it back onto the edge
 glm::vec3 BossScene::clampToArena(const glm::vec3& position, float radius) const {
     const float limit = cfg::kF4ArenaRadius - radius;
     const float distance = std::sqrt(position.x * position.x +
@@ -127,7 +135,6 @@ void BossScene::setRockyState(RockyState state, float duration) {
     rockyTimer_ = duration;
 }
 
-// Rocky's state machine. Each state runs until its timer runs out or he hits the wall
 void BossScene::updateRocky(float deltaTime) {
     if (rockyState_ == RockyState::Beaten) {
         return;
@@ -141,7 +148,6 @@ void BossScene::updateRocky(float deltaTime) {
 
     switch (rockyState_) {
     case RockyState::Waiting: {
-        // Face Roary and walk toward him until he is close enough
         rockyFacingDeg_ = toPlayerDeg;
 
         const float distance = std::sqrt(toPlayerX * toPlayerX + toPlayerZ * toPlayerZ);
@@ -158,7 +164,6 @@ void BossScene::updateRocky(float deltaTime) {
     }
 
     case RockyState::Telegraph: {
-        // His aim is locked, so stepping to the side dodges the charge
         if (rockyTimer_ <= 0.0f) {
             const float facingRad = glm::radians(rockyFacingDeg_);
             chargeDir_ = glm::vec2(std::sin(facingRad), std::cos(facingRad));
@@ -173,7 +178,10 @@ void BossScene::updateRocky(float deltaTime) {
 
         checkChargeContact();
 
-        // If the clamp had to move him, he just hit the wall
+        // Same moment, opposite outcome: the contact test above is Roary being
+        // caught by the charge, this one is him dashing through it on purpose.
+        checkParry();
+
         const glm::vec3 clamped = clampToArena(rockyPos_, cfg::kF4RockyRadius);
         const bool hitTheWall = (clamped.x != rockyPos_.x || clamped.z != rockyPos_.z);
         rockyPos_ = clamped;
@@ -201,13 +209,124 @@ void BossScene::updateRocky(float deltaTime) {
     }
 }
 
-// Two circles touch when the distance between them is at most their radii added
-bool BossScene::touchesPlayer(const glm::vec3& position, float radius) const {
-    const float dx = playerPos_.x - position.x;
-    const float dz = playerPos_.z - position.z;
-    const float reach = radius + cfg::kF4PlayerRadius;
-    return dx * dx + dz * dz <= reach * reach;
+void BossScene::setIbisState(IbisState state, float duration) {
+    ibisState_ = state;
+    ibisTimer_ = duration;
 }
+
+void BossScene::updateIbis(float deltaTime) {
+    // He waits in the wings until Rocky is worn down to half.
+    if (ibisState_ == IbisState::Away) {
+        if (rockyHealth_ <= cfg::kF4IbisJoinHealth && rockyHealth_ > 0) {
+            // Drop in above Roary so his arrival is impossible to miss, then
+            // start on a hover rather than attacking immediately - landing on
+            // somebody the instant you appear is not a fight, it is an ambush.
+            ibisPos_ = glm::vec3(playerPos_.x, cfg::kF4IbisHoverY, playerPos_.z);
+            ibisEntryTextTimer_ = cfg::kF4IbisEntryTextTime;
+            setIbisState(IbisState::Hover, cfg::kF4IbisHoverTime);
+        }
+        return;
+    }
+
+    ibisTimer_ = std::max(0.0f, ibisTimer_ - deltaTime);
+    ibisEntryTextTimer_ = std::max(0.0f, ibisEntryTextTimer_ - deltaTime);
+
+    const float toPlayerX = playerPos_.x - ibisPos_.x;
+    const float toPlayerZ = playerPos_.z - ibisPos_.z;
+    const float flatDistance = std::sqrt(toPlayerX * toPlayerX + toPlayerZ * toPlayerZ);
+
+    if (flatDistance > 0.01f) {
+        ibisFacingDeg_ = glm::degrees(std::atan2(toPlayerX, toPlayerZ));
+    }
+
+    switch (ibisState_) {
+    case IbisState::Hover: {
+        // Drift after Roary, slower than he can run. Being followed rather
+        // than tracked perfectly is what lets the player get out from under
+        // him before the mark even appears.
+        if (flatDistance > 0.1f) {
+            const float step = std::min(cfg::kF4IbisDriftSpeed * deltaTime, flatDistance);
+            ibisPos_.x += (toPlayerX / flatDistance) * step;
+            ibisPos_.z += (toPlayerZ / flatDistance) * step;
+        }
+
+        // Climb back to hover height if he is still low from the last slam.
+        ibisPos_.y = std::min(cfg::kF4IbisHoverY,
+                              ibisPos_.y + cfg::kF4IbisRiseSpeed * deltaTime);
+
+        if (ibisTimer_ <= 0.0f && ibisPos_.y >= cfg::kF4IbisHoverY - 0.05f) {
+            // Snapshot. From here the circle stays put, so walking out of it
+            // always works - which is the whole dodge.
+            ibisMarkPos_ = glm::vec3(playerPos_.x, 0.0f, playerPos_.z);
+            setIbisState(IbisState::Marking, cfg::kF4IbisMarkTime);
+        }
+        break;
+    }
+
+    case IbisState::Marking: {
+        // Slide over the marked spot while the warning is up, so he is
+        // directly above it when he drops.
+        const float dx = ibisMarkPos_.x - ibisPos_.x;
+        const float dz = ibisMarkPos_.z - ibisPos_.z;
+        const float distance = std::sqrt(dx * dx + dz * dz);
+
+        if (distance > 0.01f) {
+            const float step = std::min(cfg::kF4IbisDriftSpeed * 2.0f * deltaTime,
+                                        distance);
+            ibisPos_.x += (dx / distance) * step;
+            ibisPos_.z += (dz / distance) * step;
+        }
+
+        if (ibisTimer_ <= 0.0f) {
+            setIbisState(IbisState::Slamming, 0.0f);
+        }
+        break;
+    }
+
+    case IbisState::Slamming: {
+        ibisPos_.y -= cfg::kF4IbisSlamSpeed * deltaTime;
+
+        if (ibisPos_.y <= 0.0f) {
+            ibisPos_.y = 0.0f;
+            checkSlamContact();
+            setIbisState(IbisState::Recover, cfg::kF4IbisRecoverTime);
+        }
+        break;
+    }
+
+    case IbisState::Recover:
+        if (ibisTimer_ <= 0.0f) {
+            setIbisState(IbisState::Hover, cfg::kF4IbisHoverTime);
+        }
+        break;
+
+    case IbisState::Away:
+        break;
+    }
+}
+
+void BossScene::checkSlamContact() {
+    if (isInvulnerable()) {
+        return;
+    }
+
+    const float dx = playerPos_.x - ibisMarkPos_.x;
+    const float dz = playerPos_.z - ibisMarkPos_.z;
+    const float reach = cfg::kF4IbisSlamRadius + cfg::kF4PlayerRadius;
+
+    if (dx * dx + dz * dz <= reach * reach) {
+        takeHit();
+    }
+}
+
+void BossScene::checkChargeContact() {
+    if (isInvulnerable()) {
+        return;
+    }
+
+    const float dx = playerPos_.x - rockyPos_.x;
+    const float dz = playerPos_.z - rockyPos_.z;
+    const float reach = cfg::kF4RockyRadius + cfg::kF4PlayerRadius;
 
 void BossScene::checkChargeContact() {
     if (!isInvulnerable() && touchesPlayer(rockyPos_, cfg::kF4RockyRadius)) {
@@ -215,15 +334,37 @@ void BossScene::checkChargeContact() {
     }
 }
 
-// Sebastian joins when Rocky drops to kF4SebJoinHealth, Owlsley at kF4OwlJoinHealth
+void BossScene::checkParry() {
+    // Only while actually dashing, and only once per charge - a second pass
+    // through him should not re-arm a bonus that is already banked.
+    if (dashTimer_ <= 0.0f || parryReady_) {
+        return;
+    }
+
+    const float dx = playerPos_.x - rockyPos_.x;
+    const float dz = playerPos_.z - rockyPos_.z;
+    const float reach = cfg::kF4ParryRange + cfg::kF4PlayerRadius;
+
+    if (dx * dx + dz * dz > reach * reach) {
+        return;
+    }
+
+    parryReady_     = true;
+    parryGlowTimer_ = cfg::kF4ParryGlowTime;
+    parryTextTimer_ = cfg::kF4ParryTextTime;
+}
+
 void BossScene::tryPunish() {
     if (rockyState_ != RockyState::Stunned ||
         !touchesPlayer(rockyPos_, cfg::kF4RockyPunishRange)) {
         return;
     }
 
-    rockyHealth_ = std::max(0, rockyHealth_ - 1);
-    playerInvulnTimer_ = cfg::kF4PlayerHitInvuln;
+    // A banked parry doubles this hit and is used up by it.
+    const int damage = parryReady_ ? cfg::kF4ParryDamage : 1;
+    parryReady_ = false;
+
+    rockyHealth_ = std::max(0, rockyHealth_ - damage);
 
     if (rockyHealth_ <= 0) {
         setRockyState(RockyState::Beaten, 0.0f);
@@ -341,6 +482,17 @@ void BossScene::resetFight() {
     rockyFacingDeg_ = 0.0f;
     setRockyState(RockyState::Waiting, cfg::kF4RockyWaitTime);
 
+    parryReady_     = false;
+    parryGlowTimer_ = 0.0f;
+    parryTextTimer_ = 0.0f;
+
+    ibisState_          = IbisState::Away;
+    ibisTimer_          = 0.0f;
+    ibisPos_            = glm::vec3(0.0f, cfg::kF4IbisHoverY, 0.0f);
+    ibisFacingDeg_      = 0.0f;
+    ibisMarkPos_        = glm::vec3(0.0f);
+    ibisEntryTextTimer_ = 0.0f;
+
     outcomeTimer_ = 0.0f;
     victory_      = false;
 }
@@ -364,10 +516,18 @@ void BossScene::update(float deltaTime) {
         playerInvulnTimer_ = std::max(0.0f, playerInvulnTimer_ - deltaTime);
     }
 
+    parryGlowTimer_ = std::max(0.0f, parryGlowTimer_ - deltaTime);
+    parryTextTimer_ = std::max(0.0f, parryTextTimer_ - deltaTime);
+
     updateDash(deltaTime);
     movePlayer(deltaTime);
 
     updateRocky(deltaTime);
+
+    // After Rocky, so the health he just lost is what decides whether
+    // Sebastian joins this frame. The two then run side by side, each on its
+    // own timer - that is what makes their attacks overlap.
+    updateIbis(deltaTime);
     tryPunish();
 
     if (sebastianJoined()) {
@@ -398,9 +558,10 @@ void BossScene::render() {
     renderer.setCamera(camera.view(), camera.perspective(width, height));
 
     drawArena();
+    drawSlamMark();   // on the deck, so it sits under everything standing on it
+    drawOpeningRing();
     drawRocky();
-    drawSebastian();
-    drawOwlsley();
+    drawIbis();
     drawPlayer();
     drawUi();
 }
@@ -412,7 +573,6 @@ void BossScene::drawArena() {
         cfg::kF4Deck);
 }
 
-// His tint shows what he is doing. Red means he is about to charge, orange means he can be hit
 void BossScene::drawRocky() {
     if (rockyState_ == RockyState::Beaten) {
         return;
@@ -421,7 +581,10 @@ void BossScene::drawRocky() {
     float tint = 0.0f;
     glm::vec3 tintColor(1.0f);
 
-    if (rockyState_ == RockyState::Telegraph) {
+    if (parryGlowTimer_ > 0.0f) {
+        tint = 0.6f;
+        tintColor = cfg::kF4RockyParryTint;
+    } else if (rockyState_ == RockyState::Telegraph) {
         tint = 0.5f;
         tintColor = cfg::kF4WarnTint;
     } else if (rockyState_ == RockyState::Stunned) {
@@ -433,63 +596,75 @@ void BossScene::drawRocky() {
                       rockyFacingDeg_, tint, tintColor);
 }
 
-// A simple Sebastian made of a few shapes, facing the camera. While he aims, a red circle
-// shows where the blast will land.
-void BossScene::drawSebastian() {
-    if (!sebastianJoined()) {
+void BossScene::drawSlamMark() {
+    // Only while the warning is up. Once he is falling the bird itself is the
+    // warning, and leaving the circle drawn would say "still safe to stand
+    // here" at the exact moment it stops being true.
+    if (ibisState_ != IbisState::Marking) {
         return;
     }
 
     Renderer& renderer = ctx().renderer;
 
-    const glm::vec3 feet = cfg::kF4SebPos;
-    const glm::vec3 head = feet + glm::vec3(0.0f, 1.70f, 0.0f);
+    // Brightens as the drop approaches, the same way Rocky's lane does, so
+    // both telegraphs are read the same way.
+    const float progress = (cfg::kF4IbisMarkTime > 0.0f)
+        ? 1.0f - (ibisTimer_ / cfg::kF4IbisMarkTime)
+        : 1.0f;
 
-    renderer.drawSphereAt(feet + glm::vec3(0.0f, 0.90f, 0.0f),
-                          glm::vec3(0.95f, 1.00f, 0.80f), cfg::kIbisJersey);
-    renderer.drawSphereAt(head, glm::vec3(0.80f, 0.80f, 0.80f), cfg::kIbisBody);
-
-    mascots::drawEyePair(renderer, head + glm::vec3(0.0f, 0.10f, 0.32f), 0.36f, 0.20f,
-                         cfg::kIbisBody, cfg::kEyeDark);
-
-    renderer.drawBoxAt(head + glm::vec3(0.0f, -0.10f, 0.60f),
-                       glm::vec3(0.16f, 0.14f, 0.60f), cfg::kIbisBill);
-
-    if (sebAiming_) {
-        renderer.setDepthWrite(false);
-        renderer.drawCylinderAt(glm::vec3(blastPos_.x, 0.03f, blastPos_.z),
-                                glm::vec3(cfg::kF4BlastRadius * 2.0f, 0.02f,
-                                          cfg::kF4BlastRadius * 2.0f),
-                                cfg::kF4WarnTint, 0.35f, 1.0f);
-        renderer.setDepthWrite(true);
-    }
+    renderer.setDepthWrite(false);
+    renderer.drawCylinderAt(glm::vec3(ibisMarkPos_.x, 0.03f, ibisMarkPos_.z),
+                            glm::vec3(cfg::kF4IbisSlamRadius * 2.0f, 0.02f,
+                                      cfg::kF4IbisSlamRadius * 2.0f),
+                            cfg::kF4SlamMarkColor,
+                            cfg::kF4SlamMarkAlpha * (0.45f + progress * 0.55f),
+                            1.0f);
+    renderer.setDepthWrite(true);
 }
 
-// A simple Owlsley made of a few shapes, facing the camera. He hovers while flying
-// and sits on the floor while he rests.
-void BossScene::drawOwlsley() {
-    if (!owlsleyJoined()) {
+void BossScene::drawOpeningRing() {
+    // Only while he is actually down. Drawing it any other time would say
+    // "hit him now" at a moment when walking into him costs a heart.
+    if (rockyState_ != RockyState::Stunned) {
         return;
     }
 
     Renderer& renderer = ctx().renderer;
 
-    const float     height = owlResting_ ? 0.0f : cfg::kF4OwlFlyHeight;
-    const glm::vec3 feet   = owlPos_ + glm::vec3(0.0f, height, 0.0f);
-    const glm::vec3 head   = feet + glm::vec3(0.0f, 1.70f, 0.0f);
+    // Pulses, so it reads as an invitation rather than as scenery. The ring is
+    // on the DECK rather than on Rocky himself because the thing being taught
+    // is "come to this spot", and a mark on the floor says that better than a
+    // colour change on a body does.
+    const float pulse = 1.0f + std::sin(rockyTimer_ * 9.0f) * 0.06f;
 
-    renderer.drawSphereAt(feet + glm::vec3(0.0f, 0.90f, 0.0f),
-                          glm::vec3(1.00f, 1.00f, 0.85f), cfg::kOwlJersey);
-    renderer.drawSphereAt(head, glm::vec3(1.05f, 0.90f, 0.90f), cfg::kOwlBody);
-
-    mascots::drawEyePair(renderer, head + glm::vec3(0.0f, 0.08f, 0.36f), 0.48f, 0.28f,
-                         cfg::kOwlEye, cfg::kEyeDark);
-
-    renderer.drawBoxAt(head + glm::vec3(0.0f, 0.30f, 0.38f),
-                       glm::vec3(0.80f, 0.12f, 0.12f), cfg::kOwlBrow);
+    renderer.setDepthWrite(false);
+    renderer.drawCylinderAt(glm::vec3(rockyPos_.x, 0.025f, rockyPos_.z),
+                            glm::vec3(cfg::kF4OpeningRadius * 2.0f * pulse, 0.02f,
+                                      cfg::kF4OpeningRadius * 2.0f * pulse),
+                            cfg::kF4OpeningColor, cfg::kF4OpeningAlpha, 1.0f);
+    renderer.setDepthWrite(true);
 }
 
-// Tinted pale blue while he cannot be hurt
+void BossScene::drawIbis() {
+    if (!ibisInFight()) {
+        return;
+    }
+
+    Renderer& renderer = ctx().renderer;
+
+    // A shadow on the deck directly below him. While he is in the air this is
+    // the only thing that says WHERE he is - the bird himself is drawn high up
+    // and the camera makes that hard to judge.
+    renderer.setDepthWrite(false);
+    renderer.drawCylinderAt(glm::vec3(ibisPos_.x, 0.015f, ibisPos_.z),
+                            glm::vec3(cfg::kF4IbisRadius * 2.2f, 0.02f,
+                                      cfg::kF4IbisRadius * 2.2f),
+                            cfg::kF4IbisShadow, cfg::kF4IbisShadowAlpha, 1.0f);
+    renderer.setDepthWrite(true);
+
+    mascots::drawIbis(renderer, ibisPos_, cfg::kF4IbisModelHeight, ibisFacingDeg_);
+}
+
 void BossScene::drawPlayer() {
     const float tint = isInvulnerable() ? cfg::kF4InvulnTintMix : 0.0f;
 
@@ -520,8 +695,60 @@ void BossScene::drawUi() {
               px(24.0f), px(24.0f), hint, cfg::kTextPrimary);
     text.draw("ROCKY " + std::to_string(rockyHealth_) + "/" + std::to_string(cfg::kF4RockyHealth),
               px(24.0f), px(54.0f), hint, cfg::kTextPrimary);
-    text.draw(dashCooldown_ <= 0.0f ? "DASH READY" : "DASH RECHARGING",
-              px(24.0f), px(84.0f), hint, cfg::kTextPrimary);
+    // The dash, as a bar that fills rather than a word. Round 1 testers
+    // spammed the dash because READY / RECHARGING says whether it is up but
+    // never how long is left, so there was nothing to time against.
+    const float dashCharge = (cfg::kF4DashCooldown > 0.0f)
+        ? 1.0f - std::clamp(dashCooldown_ / cfg::kF4DashCooldown, 0.0f, 1.0f)
+        : 1.0f;
+    const bool dashReady = (dashCooldown_ <= 0.0f);
+
+    const float barX = px(24.0f);
+    const float barY = px(88.0f);
+    const float barW = px(cfg::kF4DashBarWidth);
+    const float barH = px(cfg::kF4DashBarHeight);
+
+    text.fillRect(barX - px(2.0f), barY - px(2.0f), barW + px(4.0f), barH + px(4.0f),
+                  cfg::kF4DashBarTrack, 0.75f);
+    text.fillRect(barX, barY, barW * dashCharge, barH,
+                  dashReady ? cfg::kF4OpeningColor : cfg::kTextLocked, 0.95f);
+
+    text.draw(dashReady ? "DASH READY" : "DASH",
+              barX, barY + barH + px(6.0f), hint,
+              dashReady ? cfg::kF4OpeningColor : cfg::kTextDim);
+
+    // Naming him matters: an unexplained second attacker reads as a bug.
+    if (ibisInFight()) {
+        text.draw("SEBASTIAN - CANNOT BE HURT, BEAT ROCKY",
+                  px(24.0f), px(150.0f), hint, cfg::kIbisJersey);
+    }
+
+    // The parry says two things: that it happened, and that the bonus is still
+    // in hand. Without the second line the player forgets they are holding it.
+    // Says what the opening IS, not just that one exists. Round 1 showed the
+    // stun was invisible as an opportunity: testers saw him hit the wall and
+    // kept their distance, because nothing connected being stunned to being
+    // vulnerable.
+    if (rockyState_ == RockyState::Stunned && outcomeTimer_ <= 0.0f) {
+        text.drawCentered("ROCKY IS DOWN - TOUCH HIM TO ATTACK",
+                          centerX, bottom * 0.62f, px(cfg::kHintScale * 1.4f),
+                          cfg::kF4OpeningColor);
+    }
+
+    if (parryTextTimer_ > 0.0f) {
+        text.drawCentered("PARRY!", centerX, bottom * 0.30f,
+                          px(cfg::kFloorNameScale), cfg::kF4RockyParryTint);
+    }
+
+    if (ibisEntryTextTimer_ > 0.0f) {
+        text.drawCentered("SEBASTIAN JOINS THE FIGHT!", centerX, bottom * 0.24f,
+                          px(cfg::kFloorNameScale), cfg::kIbisJersey);
+    }
+
+    if (parryReady_) {
+        text.draw("PARRY READY - NEXT HIT DOES DOUBLE",
+                  px(24.0f), px(114.0f), hint, cfg::kF4RockyParryTint);
+    }
 
     if (outcomeTimer_ > 0.0f) {
         text.drawCentered(victory_ ? "ROCKY IS DOWN!" : "KNOCKED OUT - TRY AGAIN",
@@ -529,7 +756,7 @@ void BossScene::drawUi() {
                           victory_ ? cfg::kTextComplete : cfg::kTextLocked);
     }
 
-    text.drawCentered("WASD - MOVE     SPACE - DASH",
+    text.drawCentered("WASD - MOVE     SPACE - DASH (THROUGH A CHARGE TO PARRY)",
                       centerX, bottom - px(90.0f), hint, cfg::kTextPrimary);
     text.drawCentered("ESC - BACK TO THE TOWER     C - DEBUG COMPLETE",
                       centerX, bottom - px(54.0f), hint, cfg::kTextDim);

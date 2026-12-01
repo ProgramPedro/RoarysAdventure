@@ -15,6 +15,12 @@
 //   - touching an enemy from the side costs a life and knocks you back
 //   - punch an item block from underneath and a coin pops out
 //   - bounce pads throw you far higher than a jump can reach
+//
+// ROUTES
+//   The climb forks twice. At each fork a signpost names both branches: the
+//   SAFE one is wide and slow and empty, the RISKY one is narrow and short
+//   and carries three coins. See the diagram at the top of PlatformerLevel.h.
+//
 //   Esc             back to the tower
 //   C               DEBUG: mark the floor complete
 //
@@ -90,6 +96,8 @@ private:
 
     void drawWorld();
     void drawEnemies();
+    void drawRouteSigns();
+    void drawSignLabels();
     void drawHud();
 
     // Finds the surface directly beneath Roary so a drop shadow can be drawn
