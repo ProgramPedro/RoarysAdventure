@@ -23,7 +23,7 @@ Floor 2, The Shifting Tunnel: reach the end of the tunnel without falling off.
 
 Floor 3, Silent Paws: collect all four paws without getting caught, then exit through the door.
 
-Top Floor, Rival Showdown: beat Rocky the bull by making him crash into the wall, then touching him while he is stunned.
+Top Floor, Rival Showdown: beat Rocky the bull while Sebastian and Owlsley join in to help him.
 
 ## Controls
 
@@ -137,6 +137,14 @@ Telegraphed charges: Rocky faces Roary, then locks his aim and turns red while h
 
 Rocky is stunned and turns orange when he hits the wall. Touching him then damages him.
 
+Rocky has six health. When it drops to four, Sebastian joins the fight, and when it drops to two, Owlsley joins too. Only Rocky can be hurt, and beating him wins the floor.
+
+Sebastian's area attack: he marks a red circle where Roary is standing, and it blasts after a short delay. Roary loses a heart if he is still inside.
+
+Owlsley flies across the arena in a zig zag, switching between two diagonals, and touching him while he flies costs a heart. When he reaches the edge he lands for a moment, then flies across again.
+
+Landing a hit on Rocky gives Roary a moment of invulnerability, so he can get away safely.
+
 Hearts for Roary, with brief invulnerability after a hit. The fight restarts after three hits.
 
 Roary is tinted pale blue while he cannot be hurt.
@@ -236,7 +244,7 @@ Floor 3: the guard walks through Roary and never goes to investigate a noise.
 
 Floor 3: thrown rocks land instantly, with no flight animation.
 
-Top floor: only Rocky is in the fight. Owlsley and Sebastian are not implemented yet.
+Top floor: Sebastian stands in one place, Sebastian and Owlsley cannot be hurt, and the bosses do not collide with each other.
 
 Top floor: rescuing Pawlina at the end is not implemented yet.
 

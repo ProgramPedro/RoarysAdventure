@@ -1,7 +1,8 @@
 #pragma once
 // BossScene, Top floor, Rival Showdown
-// A dodging fight against Rocky the bull. Roary can only move and dash, and Rocky
-// is damaged by touching him while he is stunned. Tuning values are in Config.h.
+// A dodging fight against Rocky the bull. As his health drops, Sebastian and then Owlsley
+// join in to attack, but only Rocky can be hurt, and beating him wins. Roary can only move
+// and dash. Tuning values are in Config.h.
 
 #include "core/Config.h"
 #include "core/Scene.h"
@@ -38,6 +39,18 @@ private:
     void setRockyState(RockyState state, float duration);
     void checkChargeContact();
     void tryPunish();
+
+    // The helpers join once Rocky's health drops low enough
+    bool sebastianJoined() const { return rockyHealth_ <= cfg::kF4SebJoinHealth; }
+    bool owlsleyJoined() const   { return rockyHealth_ <= cfg::kF4OwlJoinHealth; }
+
+    void updateSebastian(float deltaTime);
+    void startSebAim();
+
+    void updateOwlsley(float deltaTime);
+    void startOwlPass();
+
+    bool touchesPlayer(const glm::vec3& position, float radius) const;
     void takeHit();
 
     void movePlayer(float deltaTime);
@@ -51,6 +64,8 @@ private:
 
     void drawArena();
     void drawRocky();
+    void drawSebastian();
+    void drawOwlsley();
     void drawPlayer();
     void drawUi();
 
@@ -75,6 +90,19 @@ private:
     glm::vec3  rockyPos_{0.0f};
     float      rockyFacingDeg_ = 0.0f;
     glm::vec2  chargeDir_{0.0f, 1.0f};
+
+    // Sebastian, who stands still and blasts the spot where Roary was standing
+    bool      sebAiming_ = false;
+    float     sebTimer_  = 0.0f;
+    glm::vec3 blastPos_{0.0f};
+
+    // Owlsley, who zig zags across the arena
+    bool      owlResting_  = false;
+    float     owlTimer_    = 0.0f;
+    glm::vec3 owlPos_{0.0f};
+    glm::vec2 owlForward_{0.0f, 1.0f};
+    float     owlZigSign_  = 1.0f;
+    float     owlZigTimer_ = 0.0f;
 
     // Win or lose message
     float outcomeTimer_ = 0.0f;
