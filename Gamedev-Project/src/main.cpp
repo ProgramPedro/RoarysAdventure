@@ -28,6 +28,7 @@
 #include "core/Config.h"
 #include "core/GameProgress.h"
 #include "core/Input.h"
+#include "core/PerfMonitor.h"
 #include "core/Renderer.h"
 #include "core/Scene.h"
 #include "core/SceneContext.h"
@@ -72,6 +73,7 @@ struct Options {
     float startPosition[3] = {0.0f, 0.0f, 0.0f};
     bool  haveStartDistance = false;
     float startDistance = 0.0f;
+    bool  skipIntro = false;
 };
 
 Options parseCommandLine(int argc, char** argv) {
@@ -98,6 +100,8 @@ Options parseCommandLine(int argc, char** argv) {
             } else {
                 std::cerr << "--at wants three numbers, like --at 14,9.4,0\n";
             }
+        } else if (std::strcmp(arg, "--skip-intro") == 0) {
+            options.skipIntro = true;
         } else if (std::strcmp(arg, "--dist") == 0 && i + 1 < argc) {
             options.startDistance = std::max(0.0f, static_cast<float>(std::atof(argv[++i])));
             options.haveStartDistance = true;
@@ -174,6 +178,12 @@ int main(int argc, char** argv) {
 
     SceneContext context(renderer, progress, manager);
 
+    // Frame-time measurement. Always on: a performance figure you only
+    // remember to collect when you go looking for one tends not to exist
+    // when the report needs it.
+    PerfMonitor perf;
+    std::string currentSegment;
+
     // Hand the playtesting start overrides to whichever level gets loaded.
     if (options.haveStartPosition) {
         context.debugStart.overridePosition = true;
@@ -185,6 +195,7 @@ int main(int argc, char** argv) {
         context.debugStart.overrideDistance = true;
         context.debugStart.distance = options.startDistance;
     }
+    context.debugStart.skipIntro = options.skipIntro;
     context.window = window;
     glfwGetFramebufferSize(window, &context.framebufferWidth,
                                    &context.framebufferHeight);
@@ -226,11 +237,26 @@ int main(int argc, char** argv) {
             break;  // nothing to run; createScene() already reported why
         }
 
+        // A new segment per screen, so the numbers come out per floor.
+        if (scene->name() != currentSegment) {
+            currentSegment = scene->name();
+            perf.beginSegment(currentSegment);
+        }
+        perf.sample(deltaTime);
+
+        if (input.wasPressed(GLFW_KEY_F3)) {
+            perf.toggleOverlay();
+        }
+
         scene->handleInput(input);
         scene->update(deltaTime);
 
         renderer.beginFrame(context.framebufferWidth, context.framebufferHeight);
         scene->render();
+
+        // Drawn here rather than inside a scene, so no scene has to know the
+        // monitor exists and every screen gets the readout for free.
+        perf.drawOverlay(renderer, context.framebufferWidth, context.framebufferHeight);
 
         ++frameCount;
 
@@ -249,6 +275,11 @@ int main(int argc, char** argv) {
         // Apply a scene change only now that the frame is fully presented.
         manager.applyPendingSwitch(context);
     }
+
+    // Close the last segment and print the session summary. This is the
+    // measurement the report quotes, so it comes out of a normal play
+    // session rather than a special benchmarking mode.
+    perf.finish();
 
     //-------------------------------------------------------------------------
     // Shutdown, in the reverse order things were created

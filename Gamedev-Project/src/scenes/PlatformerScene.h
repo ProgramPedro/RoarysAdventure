@@ -30,6 +30,7 @@
 
 #include "core/Collision.h"
 #include "core/Scene.h"
+#include "core/TutorialOverlay.h"
 #include "scenes/PlatformerLevel.h"
 
 #include <glm/vec2.hpp>
@@ -84,6 +85,7 @@ private:
     void updatePlayer(float deltaTime);
     void updateCamera(float deltaTime, bool snap);
     void collectCoins();
+    void updateCheckpoints(float deltaTime);
     void checkGoal();
     void updateEnemies(float deltaTime);
     void resolveEnemyContacts();
@@ -97,6 +99,8 @@ private:
     void drawWorld();
     void drawEnemies();
     void drawRouteSigns();
+    void drawCheckpoints();
+    void drawDepthCues();
     void drawSignLabels();
     void drawHud();
 
@@ -112,7 +116,11 @@ private:
     float coyoteTimer_ = 0.0f;
     float jumpBufferTimer_ = 0.0f;
     float facingYaw_ = 0.0f;
-    glm::vec3 lastSafePosition_{0.0f};
+    // The furthest checkpoint reached, and how long the "CHECKPOINT" banner
+    // still has to run. Dying sends you back to kCheckpoints[checkpointIndex_]
+    // rather than to the bottom of the tower.
+    int   checkpointIndex_ = 0;
+    float checkpointFlash_ = 0.0f;
 
     // --- input captured this frame -------------------------------------------
     glm::vec2 moveInput_{0.0f};
@@ -140,4 +148,7 @@ private:
     float elapsedTime_ = 0.0f;
     glm::vec3 cameraPosition_{0.0f};
     float uiScale_ = 1.0f;
+
+    // The controls card. It freezes the level until it is dismissed.
+    TutorialOverlay tutorial_;
 };

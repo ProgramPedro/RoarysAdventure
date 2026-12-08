@@ -54,6 +54,27 @@ public:
 
     void setDepthWrite(bool enabled);
 
+    // --- freeze-and-blur, for the tutorial overlay --------------------------
+    // captureBackdrop() copies whatever is currently on screen into a texture.
+    // It uses glCopyTexImage2D, which reads straight from the framebuffer, so
+    // no render target or extra pass is needed - the scene is drawn once, as
+    // normal, and then grabbed.
+    //
+    // drawBackdropBlur() paints that frozen frame back over the screen through
+    // a blur. Blurring a still is why this is cheap: the capture happens on
+    // the frame the overlay opens and is reused until it closes.
+    void captureBackdrop();
+    void drawBackdropBlur(float radiusPixels, float dim);
+    bool hasBackdrop() const { return backdropTexture_ != 0; }
+    void releaseBackdrop();
+
+    // --- drawing 3D into a corner of the screen ------------------------------
+    // Used for the little animated Roary inside the controls panel. Coordinates
+    // are in framebuffer pixels from the TOP-LEFT, matching TextRenderer rather
+    // than OpenGL, so panel layout code can use one convention throughout.
+    void pushViewportRect(float x, float y, float width, float height);
+    void popViewport();
+
     TextRenderer& text() { return text_; }
 
 private:
@@ -62,6 +83,7 @@ private:
 
     Shader litShader_;
     Shader backgroundShader_;
+    Shader blurShader_;
 
     Mesh boxMesh_;
     Mesh pyramidMesh_;
@@ -70,6 +92,14 @@ private:
     Mesh fullscreenQuad_;
 
     TextRenderer text_;
+
+    unsigned int backdropTexture_ = 0;
+    int backdropWidth_ = 0;
+    int backdropHeight_ = 0;
+
+    int frameWidth_ = 1;
+    int frameHeight_ = 1;
+    int savedViewport_[4]{0, 0, 1, 1};
 
     glm::mat4 view_{1.0f};
     glm::mat4 projection_{1.0f};

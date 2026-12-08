@@ -337,6 +337,66 @@ def main():
         failures.append("the goal's platform is unreachable")
     print()
 
+    # --- 2a. launch pads, with the cost of turning round in the air ------
+    # The reach formula above assumes you spend the whole flight travelling
+    # the way you want to. Off a bounce pad that is often false: the ground
+    # run reads left to right, so you arrive on a pad moving RIGHT at full
+    # speed and then have to reverse to reach a ledge on the left. Reversing
+    # burns a chunk of the flight and swings the landing point by nearly two
+    # units depending on how fast you were going.
+    #
+    # That is invisible to the player - the jump simply works sometimes - so
+    # it gets simulated properly rather than estimated. A pad's landing ledge
+    # has to catch EVERY approach speed, not the convenient one.
+    air_accel = constant(config, "kAirAccel")
+    air_turn = constant(config, "kAirTurn")
+
+    def simulate(start_x, airtime, entry_velocity, want):
+        """Where you end up, holding `want` (-1 left, +1 right) all flight."""
+        velocity, x, elapsed = entry_velocity, start_x, 0.0
+        step = 1.0 / 240.0
+        target = want * run_speed
+        while elapsed < airtime:
+            turning = (velocity > 0.0) != (target > 0.0) and abs(velocity) > 0.01
+            rate = air_turn if turning else air_accel
+            if velocity < target:
+                velocity = min(target, velocity + rate * step)
+            else:
+                velocity = max(target, velocity - rate * step)
+            x += velocity * step
+            elapsed += step
+        return x
+
+    print("Launch pads (does the landing ledge catch every approach speed?)")
+    print("-" * 66)
+    for source, target, how, _note in edges:
+        if how != "pad":
+            continue
+        a, b = boxes[source], boxes[target]
+        dy = b.top - a.top
+        if dy > pad.rise:
+            failures.append("%s -> %s is above the pad's reach" % (source, target))
+            continue
+
+        airtime = pad.time_to_apex + math.sqrt(2.0 * (pad.rise - dy) / gravity_down)
+        want = -1.0 if b.center[0] < a.center[0] else 1.0
+        low, high = b.span(0)
+
+        worst = None
+        for entry, label in ((0.0, "standing on it"),
+                             (-run_speed, "arriving leftward"),
+                             (run_speed, "arriving rightward")):
+            landing = simulate(a.center[0], airtime, entry, want)
+            caught = low <= landing <= high
+            print("    %-6s %-20s lands x=%6.2f   %s"
+                  % (source, label, landing, "ok" if caught else "MISSES"))
+            if not caught:
+                worst = label
+        if worst:
+            failures.append("%s -> %s: a player %s is thrown clear of the ledge "
+                            "(it spans x %.2f..%.2f)" % (source, target, worst, low, high))
+    print()
+
     # --- 2b. the branches must stay separate -----------------------------
     # The whole point of a fork is that picking one branch costs you what the
     # other one pays. If a safe platform is within jumping range of a risky

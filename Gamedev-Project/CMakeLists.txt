@@ -23,6 +23,8 @@ add_executable(roary
     src/core/Renderer.cpp
     src/core/MascotModels.cpp
     src/core/Screenshot.cpp
+    src/core/TutorialOverlay.cpp
+    src/core/PerfMonitor.cpp
     src/core/GameProgress.cpp
     src/core/SceneManager.cpp
 

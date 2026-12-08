@@ -105,12 +105,20 @@ inline constexpr PlatformDef kPlatforms[] = {
     //=========================================================================
     // FORK 1, BRANCH B - "THE LAUNCH PAD" (the risky one)
     //
-    // Three 2-unit ledges toward the camera, reached only off the bounce pad
-    // on the ground. B2 hangs over the second pit, so a miss there is a real
-    // fall, and it has a Spiker walking on it. Three jumps instead of six,
-    // and it holds three coins.
+    // Three ledges toward the camera, reached only off the bounce pad on the
+    // ground. B2 hangs over the second pit, so a miss there is a real fall,
+    // and it has a Spiker walking on it. Three jumps instead of six, and it
+    // holds three coins.
+    //
+    // WHY B1 IS WIDER THAN THE OTHERS: the ground run travels left to right,
+    // so you arrive on the pad at full speed in the WRONG direction and have
+    // to turn around in the air. Reversing eats about 0.26s of the 0.63s you
+    // are airborne, and where you land swings by ~1.8 units depending on how
+    // fast you were going when you hit the pad. B1 has to span that whole
+    // window or the jump works or fails based on something the player cannot
+    // see. It spans x 15.05..17.65, which covers every approach speed.
     //=========================================================================
-    {{ 15.6f,  3.60f,  2.4f}, { 2.2f, 0.50f, 2.2f}, true },  // B1
+    {{ 16.35f, 3.60f,  2.4f}, { 2.6f, 0.50f, 2.6f}, true },  // B1  see note below
     {{ 12.4f,  5.20f,  2.4f}, { 2.0f, 0.50f, 2.0f}, false},  // B2  << Spiker
     {{  9.6f,  6.80f,  2.4f}, { 2.0f, 0.50f, 2.0f}, true },  // B3
 
@@ -307,7 +315,7 @@ inline constexpr glm::vec3 kCoins[] = {
     {  1.20f,  3.60f, -2.4f},
 
     // --- risky branch B (fork 1), one over each ledge ----------------------
-    { 15.60f,  4.80f,  2.4f},
+    { 16.35f,  4.80f,  2.4f},
     { 12.40f,  6.40f,  2.4f},
     {  9.60f,  8.00f,  2.4f},
 
@@ -325,6 +333,38 @@ inline constexpr int kCoinCount =
 
 // Every coin in the level, including the ones hiding inside item blocks.
 inline constexpr int kTotalCoins = kCoinCount + kItemBlockCount;
+
+//-----------------------------------------------------------------------------
+// CHECKPOINTS - how much of the climb a death costs you.
+//
+// Stand on one and it lights up; from then on dying puts you back there
+// instead of at the bottom of the tower. They sit at the four places where
+// the level changes character, so at worst a death costs you one section:
+//
+//   0  the start
+//   1  the end of the ground run, just before fork 1
+//   2  the midway ledge, where fork 1 comes back together
+//   3  the summit, where fork 2 comes back together
+//
+// Note what checkpoint 2 does to the forks: whichever branch you took, your
+// progress banks when you arrive. Taking the risky branch and dying on it
+// costs you that branch, never the ground run as well.
+//-----------------------------------------------------------------------------
+struct CheckpointDef {
+    glm::vec3 position;   // where Roary reappears (his CENTRE, not his feet)
+    float     radius;     // how close you must be, horizontally, to light it
+    const char* name;     // shown briefly when you reach it
+};
+
+inline constexpr CheckpointDef kCheckpoints[] = {
+    {{ -7.0f,  0.70f,  0.0f}, 3.0f, "START"       },
+    {{ 19.0f,  0.70f, -1.2f}, 3.0f, "THE FORK"    },
+    {{ 14.0f,  9.75f,  0.0f}, 2.6f, "MIDWAY LEDGE"},
+    {{ -4.2f, 15.75f, -1.4f}, 2.2f, "THE SUMMIT"  },
+};
+
+inline constexpr int kCheckpointCount =
+    static_cast<int>(sizeof(kCheckpoints) / sizeof(kCheckpoints[0]));
 
 //-----------------------------------------------------------------------------
 // START AND FINISH

@@ -149,6 +149,21 @@ bool TunnelScene::init() {
     wipeouts_ = 0;
     finished_ = false;
     finishHoldTimer_ = 0.0f;
+
+    // Worth saying out loud that you never control the speed: players who
+    // assume W is "forward" spend the first run wondering why it does nothing.
+    static const TutorialStep kSteps[] = {
+        {"A / D, ARROWS",  "STRAFE",   "YOU RUN FORWARD ON YOUR OWN", DemoAction::Strafe},
+        {"SPACE",          "JUMP",     "OVER HOLES AND CRATES",       DemoAction::Jump},
+        {"RUN OFF A SIDE", "WALL = FLOOR", "GRAVITY FOLLOWS YOU ROUND", DemoAction::Strafe},
+        {"R",              "RESTART",  "A WIPEOUT RESTARTS THE RUN",  DemoAction::Restart},
+    };
+
+    if (!ctx().debugStart.skipIntro) {
+        tutorial_.begin("FLOOR 2 - THE SHIFTING TUNNEL",
+                    "REACH THE END. THE LEGEND BELOW SAYS WHAT EACH TILE DOES.",
+                        kSteps, 4);
+    }
     return true;
 }
 
@@ -188,6 +203,11 @@ void TunnelScene::restartLevel() {
 //=============================================================================
 
 void TunnelScene::handleInput(const Input& input) {
+    if (tutorial_.handleInput(input)) {
+        strafeInput_ = 0.0f;
+        jumpQueued_ = false;
+        return;
+    }
     if (input.wasPressed(GLFW_KEY_ESCAPE)) {
         ctx().manager.requestScene(SceneId::LevelSelect);
         return;
@@ -222,6 +242,14 @@ void TunnelScene::handleInput(const Input& input) {
 //=============================================================================
 
 void TunnelScene::update(float deltaTime) {
+    // The tunnel does NOT start running until the card is gone. Auto-run that
+    // begins while the player is still reading is the one thing that would
+    // make a controls card worse than no card at all.
+    if (tutorial_.active()) {
+        tutorial_.update(deltaTime);
+        return;
+    }
+
     elapsedTime_ += deltaTime;
 
     if (finished_) {
@@ -438,6 +466,9 @@ void TunnelScene::render() {
     mascots::drawRoary(renderer, player, cfg::tunnel::kPlayerSize.y, 0.0f, -rollDegrees_);
 
     drawHud();
+
+    // Last, so the blur takes in the HUD as well as the tunnel.
+    tutorial_.render(ctx(), uiScale_);
 }
 
 void TunnelScene::drawTunnel() {
@@ -570,6 +601,53 @@ void TunnelScene::drawTunnel() {
                         renderer.drawBoxAt(surface + up * 0.07f + kForward * offset,
                                            barSize, glm::vec3(1.0f) * fade, 1.0f, 0.9f);
                     }
+
+                } else if (tile == level2::kCrumble) {
+                    // A dark zig-zag crack.
+                    //
+                    // Crumbling and ice were the only two tile types telling
+                    // you what they are by COLOUR ALONE - a crate is a box, a
+                    // spring has a pad, a speed tile has chevrons, but these
+                    // two were just an orange square and a pale one. Anyone
+                    // who cannot separate those two hues had no way to tell
+                    // them apart, so each now has a shape as well.
+                    //
+                    // The crack is irregular and dark; the ice studs below are
+                    // regular and bright. The difference reads without colour.
+                    for (int piece = 0; piece < 3; ++piece) {
+                        const float along = (static_cast<float>(piece) - 1.0f)
+                                          * kSegmentLength * 0.26f;
+                        const float across = ((piece % 2 == 0) ? 1.0f : -1.0f)
+                                           * laneWidth() * 0.16f;
+
+                        const glm::vec3 crackSize = horizontal
+                            ? glm::vec3(laneWidth() * 0.30f, 0.09f, kSegmentLength * 0.10f)
+                            : glm::vec3(0.09f, laneWidth() * 0.30f, kSegmentLength * 0.10f);
+
+                        renderer.drawBoxAt(surface + up * 0.06f + right * across
+                                               + kForward * along,
+                                           crackSize, kTileBody * fade, 0.95f, 0.0f);
+                    }
+
+                } else if (tile == level2::kIce) {
+                    // Four bright studs in a regular grid: a crystalline,
+                    // deliberately TIDY pattern, against the crack's mess.
+                    for (int studX = 0; studX < 2; ++studX) {
+                        for (int studZ = 0; studZ < 2; ++studZ) {
+                            const float across = (static_cast<float>(studX) - 0.5f)
+                                               * laneWidth() * 0.42f;
+                            const float along = (static_cast<float>(studZ) - 0.5f)
+                                              * kSegmentLength * 0.42f;
+
+                            const glm::vec3 studSize = horizontal
+                                ? glm::vec3(laneWidth() * 0.13f, 0.08f, kSegmentLength * 0.13f)
+                                : glm::vec3(0.08f, laneWidth() * 0.13f, kSegmentLength * 0.13f);
+
+                            renderer.drawBoxAt(surface + up * 0.06f + right * across
+                                                   + kForward * along,
+                                               studSize, glm::vec3(1.0f) * fade, 0.95f, 0.95f);
+                        }
+                    }
                 }
             }
         }
@@ -666,11 +744,11 @@ void TunnelScene::drawHud() {
     // playthrough, so the colours are spelled out rather than discovered.
     const float legendY = height - px(28.0f);
     const struct { const char* label; glm::vec3 color; } legend[] = {
-        {"CRATE - DODGE",   cfg::tunnel::kBlockColor  },
-        {"CRUMBLES",        cfg::tunnel::kCrumbleColor},
-        {"SPRING",          cfg::tunnel::kSpringColor },
-        {"SPEED",           cfg::tunnel::kSpeedColor  },
-        {"ICE",             cfg::tunnel::kIceColor    },
+        {"BOX = DODGE",     cfg::tunnel::kBlockColor  },
+        {"CRACKS = CRUMBLES", cfg::tunnel::kCrumbleColor},
+        {"PAD = SPRING",    cfg::tunnel::kSpringColor },
+        {"ARROWS = SPEED",  cfg::tunnel::kSpeedColor  },
+        {"STUDS = ICE",     cfg::tunnel::kIceColor    },
     };
 
     float legendWidth = 0.0f;

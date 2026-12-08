@@ -30,6 +30,13 @@ struct DebugStart {
     glm::vec3 position{0.0f};
     bool      overrideDistance = false;   // --dist metres (Floor 2)
     float     distance = 0.0f;
+
+    // --skip-intro: start the level with the controls card already dismissed.
+    // The card deliberately freezes the level until a human presses Space,
+    // which is right for a player and impossible for an automated check, so
+    // tools/regression_check.py needs a way past it. Also handy for recording
+    // gameplay footage without the card in the first shot.
+    bool      skipIntro = false;
 };
 
 struct SceneContext {

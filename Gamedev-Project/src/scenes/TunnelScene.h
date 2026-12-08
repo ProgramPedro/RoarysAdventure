@@ -29,6 +29,7 @@
 //=============================================================================
 
 #include "core/Scene.h"
+#include "core/TutorialOverlay.h"
 
 #include <glm/vec3.hpp>
 #include <vector>
@@ -105,6 +106,9 @@ private:
     float rollDegrees_ = 0.0f;   // follows face_ * 90, smoothly
     float elapsedTime_ = 0.0f;
     float uiScale_ = 1.0f;
+
+    // The controls card. It holds the auto-run until it is dismissed.
+    TutorialOverlay tutorial_;
 
     // --- the state of the level itself ----------------------------------------
     // One entry per (segment, face, lane). Below zero means "nobody has stood

@@ -108,7 +108,8 @@ bool PlatformerScene::init() {
                           : level1::kSpawnPoint;
 
     player_ = Aabb::fromCenterSize(start, cfg::plat::kPlayerSize);
-    lastSafePosition_ = start;
+    checkpointIndex_ = 0;
+    checkpointFlash_ = 0.0f;
     velocity_ = glm::vec3(0.0f);
     grounded_ = false;
     jumping_ = false;
@@ -118,20 +119,42 @@ bool PlatformerScene::init() {
 
     rebuildSolids();
     updateCamera(0.0f, true);
+
+    // The controls card. Ordered the way the level teaches them: you move,
+    // then you jump, then you meet something to land on, and R is the escape
+    // hatch for when a jump goes wrong.
+    static const TutorialStep kSteps[] = {
+        {"WASD / ARROWS", "MOVE",    "RUN ALONG THE PLATFORMS",            DemoAction::Run},
+        {"SPACE",         "JUMP",    "HOLD FOR A FULL JUMP, TAP FOR A HOP", DemoAction::Jump},
+        {"LAND ON TOP",   "STOMP",   "SQUASHES A WALKER - NEVER A SPIKER",  DemoAction::Stomp},
+        {"R",             "RESPAWN", "BACK TO YOUR LAST CHECKPOINT FLAG",   DemoAction::Restart},
+    };
+
+    if (!ctx().debugStart.skipIntro) {
+        tutorial_.begin("FLOOR 1 - PLATFORM PERIL",
+                    "CLIMB TO THE TOP. SIGNS AT EACH FORK SAY WHICH WAY IS SAFE.",
+                        kSteps, 4);
+    }
     return true;
 }
 
 void PlatformerScene::restartFromStart() {
     // Out of lives: back to the beginning with a full bar. Coins already
     // collected are kept - this is a class project, not a punishment.
+    // Out of lives: a full bar back, but you keep the checkpoint you reached.
+    // Coins already collected are kept too - this is a class project, not a
+    // punishment.
     lives_ = cfg::plat::kStartingLives;
-    lastSafePosition_ = level1::kSpawnPoint;
     invulnerableTimer_ = cfg::plat::kInvulnerableTime;
     respawn();
 }
 
 void PlatformerScene::respawn() {
-    player_.center = lastSafePosition_;
+    // Back to the last checkpoint you stood on. Predictable beats generous:
+    // reappearing at "wherever you happened to be standing" makes a death
+    // cost an amount you cannot guess in advance, and a player who cannot
+    // predict the cost of a risk will not take one.
+    player_.center = level1::kCheckpoints[checkpointIndex_].position;
     velocity_ = glm::vec3(0.0f);
     jumping_ = false;
     coyoteTimer_ = 0.0f;
@@ -144,6 +167,13 @@ void PlatformerScene::respawn() {
 //=============================================================================
 
 void PlatformerScene::handleInput(const Input& input) {
+    // The card gets first refusal. It lets Escape through, so a player who
+    // opened the wrong floor is never trapped behind it.
+    if (tutorial_.handleInput(input)) {
+        moveInput_ = glm::vec2(0.0f);
+        jumpHeld_ = false;
+        return;
+    }
     if (input.wasPressed(GLFW_KEY_ESCAPE)) {
         ctx().manager.requestScene(SceneId::LevelSelect);
         return;
@@ -194,6 +224,12 @@ void PlatformerScene::handleInput(const Input& input) {
 //=============================================================================
 
 void PlatformerScene::update(float deltaTime) {
+    // Nothing in the level moves while the card is up - enemies included, so
+    // you are not ambushed by something that walked over while you read.
+    if (tutorial_.active()) {
+        tutorial_.update(deltaTime);
+        return;
+    }
     elapsedTime_ += deltaTime;
 
     if (reachedGoal_) {
@@ -222,6 +258,7 @@ void PlatformerScene::update(float deltaTime) {
     updatePlayer(deltaTime);
     updateEnemies(deltaTime);
     resolveEnemyContacts();
+    updateCheckpoints(deltaTime);
     collectCoins();
     updatePoppedCoins(deltaTime);
     checkGoal();
@@ -411,7 +448,7 @@ void PlatformerScene::updatePlayer(float deltaTime) {
             }
         }
         if (onStatic) {
-            lastSafePosition_ = player_.center;
+
         }
     }
 
@@ -562,6 +599,31 @@ void PlatformerScene::updatePoppedCoins(float deltaTime) {
         poppedCoins_.end());
 }
 
+//-----------------------------------------------------------------------------
+// Lighting up a checkpoint. You have to be ON the ground near it - touching one
+// in mid-air on the way past would bank progress you have not actually made.
+//-----------------------------------------------------------------------------
+void PlatformerScene::updateCheckpoints(float deltaTime) {
+    checkpointFlash_ = std::max(0.0f, checkpointFlash_ - deltaTime);
+    if (!grounded_) return;
+
+    // Only ever forward: walking back down the tower must not un-bank it.
+    for (int i = level1::kCheckpointCount - 1; i > checkpointIndex_; --i) {
+        const level1::CheckpointDef& point = level1::kCheckpoints[i];
+
+        const float dx = player_.center.x - point.position.x;
+        const float dz = player_.center.z - point.position.z;
+        const float dy = std::abs(player_.center.y - point.position.y);
+
+        if (dx * dx + dz * dz <= point.radius * point.radius && dy < 1.6f) {
+            checkpointIndex_ = i;
+            checkpointFlash_ = 1.8f;
+            std::cout << "[Floor 1] checkpoint: " << point.name << '\n';
+            break;
+        }
+    }
+}
+
 void PlatformerScene::collectCoins() {
     for (int i = 0; i < level1::kCoinCount; ++i) {
         if (coinTaken_[static_cast<std::size_t>(i)]) continue;
@@ -634,6 +696,9 @@ void PlatformerScene::render() {
 
     drawWorld();
     drawHud();
+
+    // Last, so the blur takes in the HUD as well as the world.
+    tutorial_.render(ctx(), uiScale_);
 }
 
 void PlatformerScene::drawWorld() {
@@ -660,8 +725,9 @@ void PlatformerScene::drawWorld() {
                            cfg::plat::kMovingPlatform);
     }
 
-    // --- route signs ---------------------------------------------------------
+    // --- route signs and checkpoint flags ------------------------------------
     drawRouteSigns();
+    drawCheckpoints();
 
     // --- item blocks ---------------------------------------------------------
     for (int i = 0; i < level1::kItemBlockCount; ++i) {
@@ -745,21 +811,8 @@ void PlatformerScene::drawWorld() {
                                 0.30f + 0.20f * goalPulse, 1.0f);
     }
 
-    // --- Roary's drop shadow --------------------------------------------------
-    float shadowY = 0.0f;
-    if (findGroundShadow(shadowY)) {
-        // Fades and shrinks with height, which is what makes it readable as a
-        // distance cue rather than a sticker.
-        const float drop = std::clamp(player_.bottom() - shadowY, 0.0f, 7.0f);
-        const float closeness = 1.0f - drop / 7.0f;
-
-        renderer.setDepthWrite(false);
-        renderer.drawCylinderAt(glm::vec3(player_.center.x, shadowY + 0.03f, player_.center.z),
-                                glm::vec3(0.95f * (0.45f + 0.55f * closeness), 0.02f,
-                                          0.95f * (0.45f + 0.55f * closeness)),
-                                cfg::plat::kShadowColor, 0.30f + 0.32f * closeness, 1.0f);
-        renderer.setDepthWrite(true);
-    }
+    // --- depth cues -----------------------------------------------------------
+    drawDepthCues();
 
     // --- enemies ------------------------------------------------------------
     drawEnemies();
@@ -773,6 +826,102 @@ void PlatformerScene::drawWorld() {
         mascots::drawRoary(renderer,
                            glm::vec3(player_.center.x, player_.bottom(), player_.center.z),
                            cfg::plat::kPlayerSize.y, facingYaw_);
+    }
+}
+
+//-----------------------------------------------------------------------------
+// Making a 3D jump readable on a 2D screen.
+//
+// This camera is fixed, so moving AWAY from it and moving UP look almost
+// identical: a platform drawn higher on screen might be higher, or it might
+// just be further back, and there is nothing in a still frame to tell you
+// which. That ambiguity is the single hardest thing about judging a jump here
+// and it is a property of the projection, not something tuning can fix.
+//
+// What fixes it is giving the eye a second reference point on the SAME object:
+//
+//   1. a shadow on the surface below, which says where Roary is horizontally
+//   2. a vertical line joining him to it, whose LENGTH says how high he is
+//
+// One alone is ambiguous; together they resolve it, because the line is drawn
+// in the same perspective as everything else and the eye reads its length
+// against the platforms around it. This is why so many 3D platformers draw
+// one, and it costs almost nothing.
+//-----------------------------------------------------------------------------
+void PlatformerScene::drawDepthCues() {
+    Renderer& renderer = ctx().renderer;
+
+    float shadowY = 0.0f;
+    if (!findGroundShadow(shadowY)) return;
+
+    const float drop = std::clamp(player_.bottom() - shadowY, 0.0f, 9.0f);
+    const float closeness = 1.0f - drop / 9.0f;
+
+    renderer.setDepthWrite(false);
+
+    // --- the drop line ------------------------------------------------------
+    // Drawn as a stack of short segments rather than one tall box: evenly
+    // spaced rungs give the eye something to count, which reads as a height
+    // far better than a smooth bar does.
+    if (drop > 0.35f) {
+        constexpr float kRungSpacing = 0.55f;
+        const int rungs = std::min(14, static_cast<int>(drop / kRungSpacing));
+
+        for (int i = 0; i < rungs; ++i) {
+            const float y = shadowY + 0.12f + static_cast<float>(i) * kRungSpacing;
+            // Faintest at the top, so the line does not compete with Roary.
+            const float strength = 1.0f - static_cast<float>(i) / static_cast<float>(rungs + 1);
+
+            renderer.drawBoxAt(glm::vec3(player_.center.x, y, player_.center.z),
+                               glm::vec3(0.09f, 0.20f, 0.09f),
+                               cfg::plat::kDropLineColor, 0.30f + 0.45f * strength, 0.9f);
+        }
+    }
+
+    // --- the shadow ---------------------------------------------------------
+    // Shrinks and fades with height. A ring around it keeps the outline
+    // readable even on a bright platform cap, where a flat disc washes out.
+    const float radius = 0.95f * (0.45f + 0.55f * closeness);
+
+    renderer.drawCylinderAt(glm::vec3(player_.center.x, shadowY + 0.03f, player_.center.z),
+                            glm::vec3(radius, 0.02f, radius),
+                            cfg::plat::kShadowColor, 0.34f + 0.34f * closeness, 1.0f);
+
+    renderer.drawCylinderAt(glm::vec3(player_.center.x, shadowY + 0.05f, player_.center.z),
+                            glm::vec3(radius * 1.26f, 0.015f, radius * 1.26f),
+                            cfg::plat::kDropLineColor, 0.20f + 0.34f * closeness, 0.9f);
+
+    renderer.setDepthWrite(true);
+}
+
+//-----------------------------------------------------------------------------
+// The checkpoint flags.
+//-----------------------------------------------------------------------------
+void PlatformerScene::drawCheckpoints() {
+    Renderer& renderer = ctx().renderer;
+
+    for (int i = 0; i < level1::kCheckpointCount; ++i) {
+        const level1::CheckpointDef& point = level1::kCheckpoints[i];
+        const bool lit = (i <= checkpointIndex_);
+
+        // Feet, not centre: the stored position is where Roary reappears.
+        const glm::vec3 base = point.position
+                             - glm::vec3(0.0f, cfg::plat::kPlayerSize.y * 0.5f, 0.0f);
+
+        renderer.drawBoxAt(base + glm::vec3(0.0f, cfg::plat::kFlagHeight * 0.5f, 0.0f),
+                           glm::vec3(0.10f, cfg::plat::kFlagHeight, 0.10f),
+                           cfg::plat::kSignPostColor);
+
+        // A lit flag flies out and pulses; an unlit one hangs limp and grey.
+        const glm::vec3 color = lit ? cfg::plat::kFlagLit : cfg::plat::kFlagDim;
+        const float pulse = lit
+            ? 0.55f + 0.45f * std::sin(elapsedTime_ * 3.4f + static_cast<float>(i))
+            : 0.0f;
+        const float span = lit ? 0.85f : 0.42f;
+
+        renderer.drawBoxAt(base + glm::vec3(span * 0.5f, cfg::plat::kFlagHeight - 0.30f, 0.0f),
+                           glm::vec3(span, 0.46f, 0.05f),
+                           color, 1.0f, 0.25f + 0.45f * pulse);
     }
 }
 
@@ -990,6 +1139,13 @@ void PlatformerScene::drawHud() {
     text.draw(fallsLabel,
               width - px(24.0f) - TextRenderer::measureWidth(fallsLabel, px(cfg::kHintScale)),
               px(100.0f), px(cfg::kHintScale), cfg::kTextDim);
+
+    if (checkpointFlash_ > 0.0f && !reachedGoal_) {
+        const std::string flash =
+            std::string("CHECKPOINT - ") + level1::kCheckpoints[checkpointIndex_].name;
+        text.drawCentered(flash, centerX, height * 0.34f, px(3.4f),
+                          cfg::plat::kFlagLit, std::min(1.0f, checkpointFlash_));
+    }
 
     if (reachedGoal_) {
         const std::string banner = (coinsCollected_ == level1::kTotalCoins)

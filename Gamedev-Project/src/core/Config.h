@@ -345,6 +345,44 @@ const FloorInfo kFloorInfo[kFloorCount] = {
       "BOSS FIGHT" },
 };
 
+//-----------------------------------------------------------------------------
+// THE CONTROLS CARD (TutorialOverlay)
+//
+// Sizes are in DESIGN pixels against kUiReferenceHeight and get multiplied by
+// the UI scale, so the card is the same size on any display.
+//-----------------------------------------------------------------------------
+namespace tut {
+
+inline constexpr float kPanelWidth  = 772.0f;
+inline constexpr float kPanelHeight = 368.0f;
+inline constexpr float kDemoSize    = 190.0f;   // the square 3D window
+inline constexpr float kRowHeight   = 50.0f;
+inline constexpr float kKeyColumnWidth = 218.0f;  // where the "what" column starts
+
+// Text sizes. The font is fixed-width, so a row's width is just its character
+// count times these - which is why the panel is sized from the longest line
+// rather than guessed at.
+inline constexpr float kTitleScale = 4.2f;
+inline constexpr float kGoalScale  = 1.9f;
+inline constexpr float kRowScale   = 2.2f;
+inline constexpr float kNoteScale  = 1.6f;
+
+inline constexpr glm::vec3 kPanelFill  {0.055f, 0.078f, 0.145f}; // #0E1425
+inline constexpr glm::vec3 kDemoFill   {0.027f, 0.043f, 0.090f}; // #070B17
+inline constexpr glm::vec3 kDemoFrame  {0.247f, 0.306f, 0.439f}; // #3F4E70
+inline constexpr glm::vec3 kRowLit     {0.400f, 0.600f, 1.000f};
+
+inline constexpr glm::vec3 kDemoFloor    {0.145f, 0.180f, 0.271f};
+inline constexpr glm::vec3 kDemoFloorTop {0.400f, 0.878f, 0.945f};
+
+// The demo camera. Close and slightly above, so a jump fills the window.
+inline constexpr glm::vec3 kDemoCameraPos    {0.15f, 1.35f, 4.05f};
+inline constexpr glm::vec3 kDemoCameraTarget {0.0f,  0.92f, 0.0f};
+inline constexpr float     kDemoFovDeg   = 38.0f;
+inline constexpr float     kDemoLoopSpeed = 1.0f;
+
+} // namespace tut
+
 namespace plat {
 const float kJumpHeight = 2.30f;
 const float kTimeToApex = 0.36f;
@@ -408,6 +446,18 @@ const float     kBouncePadSpeed = 17.0f;
 const glm::vec3 kBouncePadColor {0.400f, 0.878f, 0.945f};
 const float     kBouncePadSquash = 0.22f;
 
+// --- depth cues and checkpoints ---------------------------------------------
+// A fixed camera cannot distinguish "higher" from "further away", so Roary
+// gets a shadow plus a rung-ladder line down to it. The line's length is the
+// only unambiguous read on his height.
+inline constexpr glm::vec3 kDropLineColor {0.643f, 0.804f, 0.969f}; // #A4CDF7
+
+// Checkpoint flags. Lit ones are the green used for the safe routes, so the
+// two "this is fine" signals in the level share a colour.
+inline constexpr float     kFlagHeight = 1.85f;
+inline constexpr glm::vec3 kFlagLit    {0.306f, 0.831f, 0.510f}; // #4ED482
+inline constexpr glm::vec3 kFlagDim    {0.361f, 0.388f, 0.439f}; // #5C6370
+
 // --- route signs ------------------------------------------------------------
 // The posts at each fork. They are decoration in the sense that you can walk
 // through them, but they are gameplay in the sense that the choice at a fork
@@ -437,9 +487,23 @@ const float kTileThickness = 0.45f;
 inline float laneWidth() { return kTunnelSide / static_cast<float>(kLanesPerFace); }
 inline float halfSide()  { return kTunnelSide * 0.5f; }
 
-const float kStartSpeed = 11.0f;
-const float kMaxSpeed   = 16.5f;
-const float kSpeedRamp  = 0.22f;
+// --- how hard the tunnel is -------------------------------------------------
+// Softened after the first play session. Every number here was moved in the
+// forgiving direction rather than redesigning the level, so the shape of the
+// eight acts is unchanged and the solvability checker still covers it:
+//
+//   start/max speed   11.0 / 16.5  ->  10.0 / 15.0   more time to read a row
+//   ramp              0.22  -> 0.18                  the pace builds slower
+//   coyote time       0.10  -> 0.14                  late jumps off an edge work
+//   crate height      1.15  -> 1.02                  a jump clears it more easily
+//   crumble delay     0.42  -> 0.58                  a beat longer before it drops
+//   ice grip          0.30  -> 0.40                  a lane change on ice lands sooner
+//
+// Lowering the speed SHORTENS every jump, so the spring gaps had to be
+// re-checked afterwards - tools/check_tunnel_solvable.py does that.
+const float kStartSpeed = 10.0f;
+const float kMaxSpeed   = 15.0f;
+const float kSpeedRamp  = 0.18f;
 
 const float kStrafeSpeed = 9.0f;
 const float kStrafeAccel = 70.0f;
@@ -449,7 +513,7 @@ const float kTimeToApex = 0.30f;
 inline float gravity()   { return 2.0f * kJumpHeight / (kTimeToApex * kTimeToApex); }
 inline float jumpSpeed() { return 2.0f * kJumpHeight / kTimeToApex; }
 const float kFallGravityMultiplier = 1.70f;
-const float kCoyoteTime = 0.10f;
+const float kCoyoteTime = 0.14f;
 
 // --- the tile alphabet's behaviour ------------------------------------------
 // The glyphs themselves live in TunnelLevel.h; these are the numbers that say
@@ -459,20 +523,23 @@ const float kCoyoteTime = 0.10f;
 // 'o' BLOCK. A crate standing on a solid tile. Your feet have to be above its
 // top to pass; below that is a wipeout. A jump reaches 2.20, so the crate is
 // set well under that - clearing it must be comfortable, not frame-perfect.
-inline constexpr float     kBlockHeight = 1.15f;
+inline constexpr float     kBlockHeight = 1.02f;
 inline constexpr glm::vec3 kBlockColor  {0.937f, 0.286f, 0.400f}; // #EF4966
 
 // 'X' CRUMBLING. How long it holds after your feet first touch it. Short
 // enough that stopping is fatal, long enough that running across is never in
 // doubt: at 14 units/s you cross a 2.4-unit tile in 0.17s, so this is a
 // comfortable two tiles' grace.
-inline constexpr float     kCrumbleDelay = 0.42f;
+inline constexpr float     kCrumbleDelay = 0.58f;
 inline constexpr float     kCrumbleShake = 0.09f;   // how far it rattles first
 inline constexpr glm::vec3 kCrumbleColor {0.886f, 0.561f, 0.302f}; // #E28F4D
 
 // '^' SPRING. Fires the moment you land on it. The rise is kept under the
 // 6-unit width of the tunnel so you never launch through the opposite face.
-inline constexpr float     kSpringRise = 4.20f;
+// Raised from 4.20 when the run speed came down: a spring has to clear its
+// gap from the EARLIEST point you can touch it, not the average one, and at
+// the lower speed 4.20 left only a third of a unit of margin at that edge.
+inline constexpr float     kSpringRise = 4.60f;
 inline constexpr glm::vec3 kSpringColor {0.361f, 0.937f, 0.514f}; // #5CEF83
 
 // '>' SPEED. A shove forward that then bleeds away, rather than a permanent
@@ -488,7 +555,7 @@ inline constexpr glm::vec3 kSpeedColor    {0.961f, 0.820f, 0.259f}; // #F5D142
 // value a lane change started the moment you touch the ice takes about four
 // segments to complete, which is exactly the run-up act 6 gives you - any
 // lower and the one hole in that stretch is unavoidable rather than hard.
-inline constexpr float     kIceGrip  = 0.30f;
+inline constexpr float     kIceGrip  = 0.40f;
 inline constexpr glm::vec3 kIceColor {0.863f, 0.933f, 1.000f}; // #DCEEFF near-white
 
 // --- restarting ---------------------------------------------------------

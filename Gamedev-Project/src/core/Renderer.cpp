@@ -59,6 +59,53 @@ void main() {
 }
 )GLSL";
 
+// A single-pass blur over the frozen frame. Twelve taps around two rings plus
+// the centre: enough to read as a real defocus at the radius the overlay uses,
+// and cheap enough that it does not matter that it runs every frame while the
+// panel is open. uDim darkens the result so white text sits comfortably on it.
+constexpr const char* kBlurVertexShader = R"GLSL(
+#version 330 core
+layout (location = 0) in vec2 aPosition;
+out vec2 vUv;
+void main() {
+    vUv = aPosition * 0.5 + 0.5;
+    gl_Position = vec4(aPosition, 0.0, 1.0);
+}
+)GLSL";
+
+constexpr const char* kBlurFragmentShader = R"GLSL(
+#version 330 core
+in vec2 vUv;
+out vec4 FragColor;
+
+uniform sampler2D uScene;
+uniform vec2  uTexelStep;   // blur radius, in UV units, per axis
+uniform float uDim;
+
+void main() {
+    // Two rings of six, offset by half a step so the taps interleave rather
+    // than lining up into visible spokes.
+    const vec2 kRing[12] = vec2[12](
+        vec2( 1.000,  0.000), vec2( 0.500,  0.866), vec2(-0.500,  0.866),
+        vec2(-1.000,  0.000), vec2(-0.500, -0.866), vec2( 0.500, -0.866),
+        vec2( 0.966,  0.259), vec2( 0.259,  0.966), vec2(-0.707,  0.707),
+        vec2(-0.966, -0.259), vec2(-0.259, -0.966), vec2( 0.707, -0.707)
+    );
+
+    vec3 total = texture(uScene, vUv).rgb * 1.4;
+    float weight = 1.4;
+
+    for (int i = 0; i < 12; ++i) {
+        float scale = (i < 6) ? 1.0 : 0.55;
+        vec2 offset = kRing[i] * uTexelStep * scale;
+        total += texture(uScene, vUv + offset).rgb;
+        weight += 1.0;
+    }
+
+    FragColor = vec4(total / weight * uDim, 1.0);
+}
+)GLSL";
+
 constexpr const char* kBackgroundVertexShader = R"GLSL(
 #version 330 core
 layout (location = 0) in vec3 aPosition;
@@ -129,6 +176,9 @@ bool Renderer::init() {
     if (!litShader_.build(kLitVertexShader, kLitFragmentShader)) {
         return false;
     }
+    if (!blurShader_.build(kBlurVertexShader, kBlurFragmentShader)) {
+        return false;
+    }
     if (!backgroundShader_.build(kBackgroundVertexShader, kBackgroundFragmentShader)) {
         return false;
     }
@@ -152,6 +202,8 @@ bool Renderer::init() {
 }
 
 void Renderer::cleanup() {
+    releaseBackdrop();
+    blurShader_.destroy();
     text_.cleanup();
     fullscreenQuad_.destroy();
     sphereMesh_.destroy();
@@ -163,10 +215,101 @@ void Renderer::cleanup() {
 }
 
 void Renderer::beginFrame(int framebufferWidth, int framebufferHeight) {
-    glViewport(0, 0, std::max(framebufferWidth, 1), std::max(framebufferHeight, 1));
+    frameWidth_ = std::max(framebufferWidth, 1);
+    frameHeight_ = std::max(framebufferHeight, 1);
+    glViewport(0, 0, frameWidth_, frameHeight_);
 
     glDepthMask(GL_TRUE);
     glClear(GL_DEPTH_BUFFER_BIT);
+}
+
+//-----------------------------------------------------------------------------
+// Freezing the screen and blurring it.
+//-----------------------------------------------------------------------------
+void Renderer::captureBackdrop() {
+    if (backdropTexture_ == 0) {
+        glGenTextures(1, &backdropTexture_);
+        glBindTexture(GL_TEXTURE_2D, backdropTexture_);
+        // Linear sampling matters here: the blur reads between texels, and
+        // nearest sampling would turn the offsets into visible blockiness.
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        // Clamping stops taps near the edge wrapping round to the far side.
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    } else {
+        glBindTexture(GL_TEXTURE_2D, backdropTexture_);
+    }
+
+    // Straight from the framebuffer into the texture. No render target, no
+    // second pass over the scene.
+    glCopyTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 0, 0, frameWidth_, frameHeight_, 0);
+    backdropWidth_ = frameWidth_;
+    backdropHeight_ = frameHeight_;
+
+    glBindTexture(GL_TEXTURE_2D, 0);
+}
+
+void Renderer::releaseBackdrop() {
+    if (backdropTexture_ != 0) {
+        glDeleteTextures(1, &backdropTexture_);
+        backdropTexture_ = 0;
+        backdropWidth_ = 0;
+        backdropHeight_ = 0;
+    }
+}
+
+void Renderer::drawBackdropBlur(float radiusPixels, float dim) {
+    if (backdropTexture_ == 0 || backdropWidth_ <= 0 || backdropHeight_ <= 0) return;
+
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+
+    blurShader_.use();
+    blurShader_.setInt("uScene", 0);
+    blurShader_.setFloat("uDim", dim);
+    // The radius is given in pixels so it means the same thing whatever the
+    // window size; converting here keeps that promise on a Retina display.
+    blurShader_.setVec2("uTexelStep",
+                        glm::vec2(radiusPixels / static_cast<float>(backdropWidth_),
+                                  radiusPixels / static_cast<float>(backdropHeight_)));
+
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, backdropTexture_);
+
+    fullscreenQuad_.draw();
+
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+}
+
+//-----------------------------------------------------------------------------
+// Drawing 3D into a sub-rectangle, for the Roary demo inside the panel.
+//-----------------------------------------------------------------------------
+void Renderer::pushViewportRect(float x, float y, float width, float height) {
+    glGetIntegerv(GL_VIEWPORT, savedViewport_);
+
+    // Incoming y counts DOWN from the top (TextRenderer's convention); GL
+    // counts up from the bottom, hence the flip.
+    const int glX = static_cast<int>(x);
+    const int glY = static_cast<int>(static_cast<float>(frameHeight_) - (y + height));
+    const int glW = std::max(1, static_cast<int>(width));
+    const int glH = std::max(1, static_cast<int>(height));
+
+    glViewport(glX, glY, glW, glH);
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(glX, glY, glW, glH);
+
+    // The panel is drawn over an already-finished frame, so the depth buffer
+    // still holds the scene. Clearing it inside the scissor lets the little
+    // Roary sort against himself without the world poking through.
+    glClear(GL_DEPTH_BUFFER_BIT);
+}
+
+void Renderer::popViewport() {
+    glDisable(GL_SCISSOR_TEST);
+    glViewport(savedViewport_[0], savedViewport_[1], savedViewport_[2], savedViewport_[3]);
 }
 
 void Renderer::drawBackground(const glm::vec3& topColor,
