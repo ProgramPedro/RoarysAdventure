@@ -24,9 +24,10 @@ import tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Exactly what the ZIP should contain: source, build configuration, assets,
-# the verification tools and the README. Nothing generated.
+# the verification tools, the README, and the report and test records in
+# docs/. Nothing generated.
 SHIP_FILES = ["CMakeLists.txt", "CMakePresets.json", "vcpkg.json", ".gitignore", "README.md"]
-SHIP_DIRS = ["src", "assets", "tools"]
+SHIP_DIRS = ["src", "assets", "tools", "docs"]
 
 # Things that must NOT travel with it.
 MUST_NOT_SHIP = ["out", "build", ".vs", "vcpkg_installed", "x64", ".git"]
