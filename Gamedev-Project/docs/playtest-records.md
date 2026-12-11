@@ -77,8 +77,7 @@ control the card had shown.
   the floor, but they completed it **faster overall** than the safe route
   would have allowed.
 - **Floor 3:** the throwing mechanic was unreliable — the guard was not always
-  alerted when it should have been. With only one guard, the floor felt too
-  easy.
+  alerted when it should have been. With only one guard, the floor felt too easy.
 - **Floor 4:** no comments.
 
 **Debrief response:** **[FILL: ask "what did you expect to happen?" if you can still get it]**
@@ -120,23 +119,39 @@ control the card had shown.
 
 ---
 
-### P3 — Round 1 — baseline `fdc321d` — *not yet run*
+### P3 — Round 1 — baseline `fdc321d`
 
-Run by **[teammate]** on the same baseline build and the same common task.
+Run by Pedro on the same baseline build and the same common task.
 
 | Field | Value |
 |---|---|
-| Date | |
-| Prior familiarity | |
+| Date | 7 December 2026 |
+| Prior familiarity | None. First time playing this game; had not watched another session. |
 | Task / time limit | Common task, 30 minutes |
-| Outcome | |
-| Measures (Q1) | branch at fork 1: ___ fork 2: ___ · coins ___/16 · deaths safe ___ risky ___ |
-| Measures (Q2) | hints in first 60s: ___ · time to first successful jump: ___ s · asked about a shown control: Y/N |
-| Assistance given | |
+| Outcome | **Completed the whole tower**, unassisted, within the time limit |
+| Measures (Q1) | branch at fork 1: not recorded · fork 2: not recorded · coins not recorded · deaths by branch not recorded |
+| Measures (Q2) | hints in first 60s: **0** · time to first successful jump: **20 s** · asked about a shown control: **No** |
+| Assistance given | **None.** No hints were requested and none were offered. |
 
 **Observations:**
 
-**Debrief response:**
+- Finished every floor without help and adapted to each new mechanic within a
+  few attempts.
+- **Floor 3:** repeatedly threw rocks while standing close to the guard, and
+  the guard was not alerted. Kept throwing from close range after it failed to
+  work the first time.
+- **Floor 4:** moved around the arena continuously, waiting for an attack to
+  start before dodging it.
+- **Floor 4:** used the parry only occasionally; dodged away from Rocky far
+  more often than through him.
+
+**Debrief response:** Reported the game as frustrating, naming the stealth
+floor specifically — the rocks not drawing the guard's attention was the part
+they raised. Said the boss fight was fun by contrast.
+
+> **Note on Q1:** the fork measures were not captured in this session. The
+> session was run by the teammate who owns Floors 3–4 and the Floor 1 branch
+> measures were missed. Q1 therefore rests on P1 and P2 only.
 
 ---
 

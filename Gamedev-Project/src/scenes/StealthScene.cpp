@@ -311,18 +311,49 @@ void StealthScene::getCaught() {
     resetGuard();
 }
 
+// Where a rock thrown right now would stop: at its full range, at the first
+// wall, or against the guard if the throw passes close to him. The preview and
+// the throw both call this, so the marker cannot promise something the throw
+// does not do.
+glm::vec3 StealthScene::rockLanding() const {
+    const float facingRad = glm::radians(facingDeg_);
+    const glm::vec3 forward(std::sin(facingRad), 0.0f, std::cos(facingRad));
+    const glm::vec3 target = clampToRoom(playerPos_ + forward * cfg::kF3RockThrowRange, 0.0f);
+
+    bool blocked = false;
+    glm::vec3 landing = walkUntilWall(playerPos_, target, blocked);
+
+    // Does the throw pass close to the guard on its way? Find the point on the
+    // flight line nearest to him: project him onto the line and clamp that to
+    // the segment, so a guard behind the player or beyond the landing point
+    // does not count.
+    const glm::vec3 flight = landing - playerPos_;
+    const float flightLengthSq = flight.x * flight.x + flight.z * flight.z;
+
+    if (flightLengthSq > 0.0001f) {
+        const float along = ((guardPos_.x - playerPos_.x) * flight.x +
+                             (guardPos_.z - playerPos_.z) * flight.z) / flightLengthSq;
+        const float clamped = std::clamp(along, 0.0f, 1.0f);
+        const glm::vec3 nearest = playerPos_ + flight * clamped;
+
+        // Close enough to hit him: the rock stops there rather than carrying
+        // on. Without this a throw from point blank overshoots him entirely
+        // and the noise lands out of earshot - see kF3RockCatchRadius.
+        if (floorDistance(nearest, guardPos_) <= cfg::kF3RockCatchRadius) {
+            landing = nearest;
+        }
+    }
+
+    return landing;
+}
+
 void StealthScene::throwRock() {
     if (rocksLeft_ <= 0) {
         return;
     }
     --rocksLeft_;
 
-    const float facingRad = glm::radians(facingDeg_);
-    const glm::vec3 forward(std::sin(facingRad), 0.0f, std::cos(facingRad));
-    const glm::vec3 target = clampToRoom(playerPos_ + forward * cfg::kF3RockThrowRange, 0.0f);
-
-    bool blocked = false;
-    const glm::vec3 landing = walkUntilWall(playerPos_, target, blocked);
+    const glm::vec3 landing = rockLanding();
 
     if (floorDistance(guardPos_, landing) <= cfg::kF3NoiseRadius) {
         if (!guardIsDistracted()) {
@@ -367,6 +398,7 @@ void StealthScene::render() {
 
     drawRoom();
     drawDoor();
+    drawAimPreview();   // on the deck, under everything standing on it
     drawItems();
     drawGuard();
     drawRoary();
@@ -446,6 +478,36 @@ void StealthScene::drawGuard() {
     renderer.drawBoxAt(guardPos_ + glm::vec3(0.0f, bodyHeight + headSize * 0.5f, 0.0f),
                        glm::vec3(headSize),
                        cfg::kF3GuardHead);
+}
+
+// Shows where the next rock lands and how far its noise carries. Drawn on the
+// deck whenever a rock is left, so the two numbers that decide whether a throw
+// works - the range and the hearing radius - are both visible before you
+// spend one rather than guessed at afterwards.
+void StealthScene::drawAimPreview() {
+    if (rocksLeft_ <= 0) {
+        return;
+    }
+
+    Renderer& renderer = ctx().renderer;
+    const glm::vec3 landing = rockLanding();
+
+    renderer.setDepthWrite(false);
+
+    // The reach of the noise, drawn first and faint. This is the circle the
+    // guard has to be standing in.
+    renderer.drawCylinderAt(glm::vec3(landing.x, 0.02f, landing.z),
+                            glm::vec3(cfg::kF3NoiseRadius * 2.0f, 0.02f,
+                                      cfg::kF3NoiseRadius * 2.0f),
+                            cfg::kF3AimNoiseColor, cfg::kF3AimNoiseAlpha, 1.0f);
+
+    // The landing spot itself, brighter and small, so the centre of that
+    // circle is unambiguous.
+    renderer.drawCylinderAt(glm::vec3(landing.x, 0.03f, landing.z),
+                            glm::vec3(0.70f, 0.02f, 0.70f),
+                            cfg::kF3AimMarkColor, cfg::kF3AimMarkAlpha, 1.0f);
+
+    renderer.setDepthWrite(true);
 }
 
 void StealthScene::drawRoary() {

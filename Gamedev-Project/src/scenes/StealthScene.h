@@ -53,6 +53,10 @@ private:
     bool doorIsOpen() const;
     void checkDoor();
 
+    // Where a rock thrown right now would come to rest. Shared by the throw
+    // and by the aim preview, so what is drawn is exactly what will happen.
+    glm::vec3 rockLanding() const;
+
     void throwRock();
 
     void drawRoom();
@@ -60,6 +64,7 @@ private:
     void drawGuard();
     void drawVisionCone();
     void drawItems();
+    void drawAimPreview();
     void drawDoor();
     void drawUi();
 

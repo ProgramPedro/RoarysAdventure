@@ -244,6 +244,27 @@ const float kF3RockThrowRange = 8.0f;
 
 const float kF3NoiseRadius   = 5.50f;
 
+// How near the throw line has to pass the guard for the rock to hit him and
+// stop there instead of sailing on.
+//
+// Round 1 found this the hard way: the rock always flew its full range, so
+// throwing from close up sent it PAST the guard and the noise landed too far
+// away to be heard. Standing nearer than kF3RockThrowRange - kF3NoiseRadius
+// (2.5 units) made the throw silently useless, which two of three testers hit
+// and neither understood. A rock now stops where it meets him, so aiming at
+// the guard works from any distance.
+const float kF3RockCatchRadius = 1.30f;
+
+// The aim preview: where the next rock would land, and how far its noise
+// carries. P3 finished the game but called the stealth floor frustrating and
+// asked to be shown "the radius of the rock" - with no preview, the throw
+// range and the hearing radius were both invisible, so a failed throw taught
+// nothing about why it failed.
+const glm::vec3 kF3AimMarkColor  {0.675f, 0.886f, 0.937f};  // pale cyan
+const float     kF3AimMarkAlpha  = 0.55f;
+const glm::vec3 kF3AimNoiseColor {0.812f, 0.965f, 1.000f};
+const float     kF3AimNoiseAlpha = 0.10f;
+
 const float kF3GuardAlertTime = 4.00f;
 
 const glm::vec3 kF3ConeAlerted {0.949f, 0.639f, 0.212f};

@@ -1,7 +1,7 @@
 # Roary's Adventure: Save Pawlina!
 ## Final design and testing report — CAP4052 Phase III
 
-**Team:** [NAME 1] (Panther ID [____]) · [NAME 2] (Panther ID [____])
+**Team:** Pedro Re, 6409617 · Remberto Silva, [PANTHER ID]
 **Release build:** `[COMMIT HASH]` · **Baseline build:** `fdc321d` (21 Nov 2026)
 **Tested on:** MacBook Pro (Mac16,1), Apple M4, 16 GB, macOS 26.5.2 (25F84),
 Apple clang 21.0.0, CMake 4.2.1, Ninja 1.13.2
@@ -15,19 +15,11 @@ Apple clang 21.0.0, CMake 4.2.1, Ninja 1.13.2
 
 ## 1. Intended experience and definition of done
 
-**In one sentence:** Roary climbs a four-floor tower to rescue Pawlina, meeting
-a different genre on each floor, and decides on Floor 1 whether extra coins are
-worth a riskier route.
+**In one sentence:** Roary climbs a four-floor tower to rescue Pawlina, meeting a different genre on each floor, and decides on Floor 1 whether extra coins are worth a riskier route.
 
-A player with no explanation should be able to find the objective, learn the
-controls from the card that opens each floor, play to a clear win or loss, and
-restart without relaunching the program.
+A player with no explanation should be able to find the objective, learn the controls from the card that opens each floor, play to a clear win or loss, and restart without relaunching the program.
 
-**Done means:** all four floors playable start to finish from the tower hub;
-clear success and failure states; restart without relaunch; and the submitted
-package building and running on its own. Audio, saved progress, final art and
-a difficulty setting are **deliberately out of scope** — see
-`docs/definition-of-done.md` for the full list and the reasoning.
+**Done means:** all four floors playable start to finish from the tower hub; clear success and failure states; restart without relaunch; and the submitted package building and running on its own. Audio, saved progress, final art and a difficulty setting are **deliberately out of scope** — see `docs/definition-of-done.md` for the full list and the reasoning.
 
 ---
 
@@ -37,9 +29,7 @@ a difficulty setting are **deliberately out of scope** — see
 |---|---|---|
 | "The report does not explicitly state the two answerable playtest questions requested before Round 1. For future assignments, write both questions before testing and identify which observation or measure answers each one." | Both Phase III questions were written and frozen before any Round 1 session, each paired with the specific measure that answers it. They appear in Section 3 below, ahead of any results, and in the protocol section of `docs/playtest-records.md`. | Both questions were defined before the first Phase III session on 2 December. Each session row records the named measure for its question. **Limitation:** the Round 1 sessions captured the outcome measure (task completion within the time limit) and route choice, but not attempt counts or coin totals — see Section 4. |
 
-No other actionable items were raised. The feedback also noted the integrated
-game and playtest evidence positively; those elements were preserved rather
-than reworked.
+No other actionable items were raised. The feedback also noted the integrated game and playtest evidence positively; those elements were preserved rather than reworked.
 
 ---
 
