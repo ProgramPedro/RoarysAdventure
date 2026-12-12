@@ -31,7 +31,7 @@ is named as such below.
 | Round | Build | Notes |
 |---|---|---|
 | Round 1 baseline | commit `fdc321d` | forks and the long tunnel present; no checkpoints, no depth cue, no controls card, the launch-pad landing bug still live |
-| Round 2 revised | **[FILL: commit hash once committed]** | adds the controls card, checkpoints, depth cue, launch-pad fix, Floor 2 softening, tile shape cues |
+| Round 2 revised | commit `7f2f8e1` | adds the controls card, checkpoints, depth cue, launch-pad fix, Floor 2 softening, tile shape cues |
 
 ### The two test questions
 
@@ -102,7 +102,16 @@ control the card had shown.
 - Took the **safe** branch at the forks for the most part.
 - **Got stuck on Floor 2 for a long stretch** and did not have time left to
   finish the tower.
-- **Floor 3:** no comments.
+- **Floor 3:** no comments recorded during the session.
+
+> **Added 8 December, from P2's own account at the retest.** P2 reached
+> Floor 3 in this baseline session and stopped there: they could not get the
+> guard's attention with a rock, became frustrated, and did not continue.
+> This was not captured in the original session notes, which recorded the
+> long stall on Floor 2 as the headline. Both are consistent — a slow Floor 2
+> followed by a hard stop on Floor 3 — but the Floor 3 detail is a
+> recollection obtained six days later, not a contemporaneous observation,
+> and is marked as such.
 
 **Debrief response:** **[FILL]**
 
@@ -126,10 +135,10 @@ Run by Pedro on the same baseline build and the same common task.
 | Field | Value |
 |---|---|
 | Date | 7 December 2026 |
-| Prior familiarity | None. First time playing this game; had not watched another session. |
+| Prior familiarity | None with this game. Plays Nintendo games, so comfortable with a controller and with platformers generally. |
 | Task / time limit | Common task, 30 minutes |
 | Outcome | **Completed the whole tower**, unassisted, within the time limit |
-| Measures (Q1) | branch at fork 1: not recorded · fork 2: not recorded · coins not recorded · deaths by branch not recorded |
+| Measures (Q1) | **fork 1: risky** — went deliberately for the coins · **fork 2: safe** — switched after failing the risky route · coins not recorded · deaths by branch not counted |
 | Measures (Q2) | hints in first 60s: **0** · time to first successful jump: **20 s** · asked about a shown control: **No** |
 | Assistance given | **None.** No hints were requested and none were offered. |
 
@@ -137,6 +146,8 @@ Run by Pedro on the same baseline build and the same common task.
 
 - Finished every floor without help and adapted to each new mechanic within a
   few attempts.
+- **Floor 1:** took the risky branch at the first fork, specifically to get
+  the coins. After failing it, took the safe branch at the second fork.
 - **Floor 3:** repeatedly threw rocks while standing close to the guard, and
   the guard was not alerted. Kept throwing from close range after it failed to
   work the first time.
@@ -149,38 +160,72 @@ Run by Pedro on the same baseline build and the same common task.
 floor specifically — the rocks not drawing the guard's attention was the part
 they raised. Said the boss fight was fun by contrast.
 
-> **Note on Q1:** the fork measures were not captured in this session. The
-> session was run by the teammate who owns Floors 3–4 and the Floor 1 branch
-> measures were missed. Q1 therefore rests on P1 and P2 only.
+> **Note on Q1:** route choice was observed, but coins collected and deaths
+> per branch were not counted. The route change within the session is the
+> useful part: P3 chose risk, paid for it, and revised the choice.
 
 ---
 
-### P4 — Round 2 retest — revised build — *not yet run*
+### P4 — Round 2 retest — revised build `7f2f8e1`
 
-A **returning** participant plays the revised build with the same task and the
-same measures.
-
-**Recommended: P2.** Every revision under test — the controls card, the depth
-cue, the Floor 2 softening — addresses something P2 hit and P1 did not. P2 is
-also the participant who failed the task, so an improvement would show as a
-change in outcome rather than only in time. Bringing P1 back would mostly
-confirm that someone who already finished can finish again.
+P2 returning, same common task and the same measures as their baseline session.
 
 | Field | Value |
 |---|---|
-| Participant | **[which returning tester]** |
-| Date | |
-| Build | **[revised commit]** |
-| Prior familiarity | Played the baseline on **[date]** |
+| Participant | **P2** (returning) |
+| Date | 8 December 2026 |
+| Build | `7f2f8e1` |
+| Prior familiarity | Played the baseline `fdc321d` on 2 December. Does not play video games otherwise. |
 | Task / time limit | Common task, 30 minutes |
-| Outcome | |
-| Measures (Q1) | branch at fork 1: ___ fork 2: ___ · coins ___/16 · deaths safe ___ risky ___ |
-| Measures (Q2) | hints in first 60s: ___ · time to first successful jump: ___ s · asked about a shown control: Y/N |
-| Assistance given | |
+| Outcome | **Completed the tower within the 30 minutes** — at baseline they ran out of time on Floor 2 |
+| Measures (Q1) | branch at fork 1 / fork 2: **safe, for the most part** — unchanged from baseline · coins not recorded · deaths by branch not recorded |
+| Measures (Q2) | hints in first 60s: **0** · time to first successful jump: **15 s** · asked about a shown control: **No** |
+| Assistance given | **None** |
 
 **Observations:**
 
-**Debrief response:**
+- **Finished the whole tower inside the time limit.** At baseline the same
+  participant did not finish.
+- **Floor 2:** got through it. The long stall that ended their baseline
+  session did not recur.
+- Took the **safe** branch at the forks, the same as at baseline.
+- **Floor 3:** reached the guard and drew his attention with a rock after
+  about **15 seconds**.
+- **Floor 4:** played the boss fight with the same approach as before, and
+  said it was the part they enjoyed most.
+
+**Debrief response:** Asked what they expected when they threw a rock, they
+said they expected it to draw the guard's attention, and that they were
+unsure it actually would while the rock was in the air — an expectation they
+traced to their baseline session. It worked this time.
+
+> **On the baseline comparison.** P2 reported at this session that their
+> baseline run ended on Floor 3, unable to draw the guard with a rock. The
+> original baseline notes record the long Floor 2 stall but not the Floor 3
+> ending. The two accounts are consistent rather than contradictory, and the
+> Floor 3 detail is a recollection given six days later — weaker evidence
+> than a contemporaneous note, and treated as such below.
+
+### What this retest checks
+
+| Change | Measure | Baseline (P2, `fdc321d`) | Retest (P2, `7f2f8e1`) |
+|---|---|---|---|
+| **Balance** — Floor 2 softened | completed the tower in 30 min | **No** | **Yes** |
+| **Usability** — controls card | asked about a shown control | Yes, confused at level start | **No** |
+| **Usability** — controls card | hints in first 60 s | not recorded | **0** |
+| **Technical + usability** — rock fixes | drew the guard's attention | could not, and stopped playing | **yes, in ~15 s**, then finished the tower |
+
+All three changes under test moved in the intended direction: the Floor 2
+balance change (did not finish → finished), the controls card (confused at
+level start → no hints and no questions about a shown control), and the rock
+fixes (blocked on Floor 3 → drew the guard in about 15 seconds and completed
+the floor).
+
+**Limitations of this comparison.** P2 has now played the game twice, so part
+of the improvement is familiarity rather than the changes. Several revisions
+also shipped in the same build, so this session cannot isolate which one
+produced which effect. One returning participant is a formative check, not
+evidence about players in general.
 
 > **Interpretation caution to carry into the report:** this tester has played
 > before, so faster completion alone does not prove a change worked. Note the

@@ -1,7 +1,7 @@
 # Roary's Adventure: Save Pawlina!
 ## Final design and testing report — CAP4052 Phase III
 
-**Team:** Pedro Re, 6409617 · Remberto Silva, [PANTHER ID]
+**Team:** Pedro Re, 6409617 · Remberto Silva, 6441494
 **Release build:** `[COMMIT HASH]` · **Baseline build:** `fdc321d` (21 Nov 2026)
 **Tested on:** MacBook Pro (Mac16,1), Apple M4, 16 GB, macOS 26.5.2 (25F84),
 Apple clang 21.0.0, CMake 4.2.1, Ninja 1.13.2
@@ -168,27 +168,138 @@ distinguishable without relying on colour.
 
 ---
 
-## 6. Round 2 retest **[FILL — not yet run]**
+### 5.6 Technical — the rock that could not be heard
 
-**Returning participant:** P2 is recommended. Every revision under test
-addresses something P2 hit and P1 did not, and P2 failed the task, so an
-improvement shows as a change in outcome rather than only in time.
+**Evidence:** P1 reported the throwing mechanic as unreliable, the guard "not
+always alerted when it should have been". P3, six days later and with no
+knowledge of P1's session, repeatedly threw rocks from close to the guard and
+got no reaction, then carried on throwing from the same range. Two of three
+participants. P2's baseline run ended on this floor for the same reason.
 
-| | Round 1 (baseline) | Round 2 (revised) |
+**Diagnosis:** A thrown rock always travelled its full `kF3RockThrowRange` of
+8 units and never stopped at the guard. The guard hears a landing within
+`kF3NoiseRadius`, 5.5 units. Throwing *at* a guard standing `d` units away
+therefore put the rock `|8 − d|` from him, so the throw only worked when
+
+    2.5 ≤ d ≤ 13.5
+
+Standing nearer than 2.5 units — the natural thing to do when you want a
+guard's attention — sent the rock sailing past him and the noise landed out of
+earshot. Nothing distinguished this from a normal throw: the rock left Roary's
+hand, flew, and landed, exactly as a working throw does. A player could only
+conclude the mechanic was unreliable.
+
+**Change:** The rock now stops where its flight line passes within
+`kF3RockCatchRadius` (1.3 units) of the guard. The guard is projected onto the
+flight line and that projection clamped to the segment, so a guard standing
+behind the thrower or beyond the landing point is correctly excluded.
+
+**Expected effect:** A rock aimed at the guard alerts him from any distance.
+
+**Verification:** A test across every throw distance from 0.5 to 8.0 units
+confirms all of them now alert him, where previously everything under 2.5
+failed silently. A throw passing 0.5 units to one side still alerts him; one
+passing 7 units away does not; a guard 3 units behind the thrower does not
+catch the rock.
+
+### 5.7 Usability — showing the throw range and the hearing radius
+
+**Evidence:** P3 completed the whole game unassisted but described the stealth
+floor as frustrating, and asked specifically to be shown "the radius of the
+rock". P2, at the retest debrief, said that while a rock was in the air they
+were not sure it would work.
+
+**Diagnosis:** Both numbers that decide whether a throw succeeds — how far the
+rock travels, and how far its noise carries — were invisible. A failed throw
+taught nothing about why it failed, so a player could not form a rule about
+where to stand. This is the same confusion as 5.6 seen from the player's side:
+fixing the dead zone makes throws work, but without a preview the player still
+cannot reason about them.
+
+**Change:** While a rock remains, the deck shows where the next one will land
+and the circle its noise will cover. The preview calls the same
+`rockLanding()` function the throw itself uses, so the marker cannot promise
+something the throw will not do.
+
+**Expected effect:** Players can see before spending a rock whether the guard
+is inside the noise circle.
+
+**Pairing with 5.6:** these two are deliberately a pair and are counted as two
+distinct revisions because they address different failures — one is a defect
+in the rule, the other a defect in what the player can see. Either alone would
+have left half the problem: a fixed mechanic nobody understands, or a clear
+picture of a broken one.
+
+---
+
+## 6. Round 2 retest
+
+**Participant:** P2, returning, 8 December 2026, revised build `7f2f8e1`.
+Baseline was `fdc321d` on 2 December. P2 was chosen because every revision
+under test addresses something they hit and P1 did not, and because P2 failed
+the task at baseline — so an improvement shows as a change in outcome rather
+than only as a faster time.
+
+Same common task, same 30-minute limit, same measures. No assistance was given
+in either session.
+
+| | Round 1 (baseline `fdc321d`) | Round 2 (revised `7f2f8e1`) |
 |---|---|---|
-| Outcome | Did not finish | **[FILL]** |
-| Route at fork 1 / 2 | Safe / safe | **[FILL]** |
-| Hints in first 60 s | Not recorded | **[FILL]** |
-| Time to first successful jump | Not recorded | **[FILL]** |
-| Asked about a shown control | Yes (controls generally) | **[FILL]** |
-| Reached the end of Floor 2 | No | **[FILL]** |
+| Outcome | Did not finish | **Completed the tower** |
+| Route at fork 1 / 2 | Safe / safe | Safe / safe — unchanged |
+| Hints in first 60 s | Not recorded | **0** |
+| Time to first successful jump | Not recorded | **15 s** |
+| Asked about a shown control | Yes — confused at level start | **No** |
+| Reached the end of Floor 2 | No | **Yes** |
+| Cleared Floor 3 | No — stopped there | **Yes** — drew the guard in ~15 s |
 
-**Interpretation caveats to apply when writing this up:**
-- The participant has played before, so faster completion alone does not
-  establish that a change worked.
-- Four revisions shipped together. The comparison cannot isolate any single
-  change's effect, and should not be presented as if it could.
-- **[FILL: report the result honestly even if it is mixed or negative.]**
+### What each change did
+
+**Balance — Floor 2 softening.** P2 did not finish the tower at baseline and
+finished it here. This is the change the retest was built to check, and it is
+the clearest single result in the round.
+
+**Usability — the controls card.** At baseline P2 was confused at the start of
+a level about the objective and which keys to use. With the card they asked
+about nothing it had shown and needed no hints in the first minute, reaching
+their first successful jump in 15 seconds.
+
+**Technical and usability — the rock fixes.** P2's baseline run ended on
+Floor 3: they could not draw the guard with a rock, became frustrated, and
+stopped. On the revised build they drew him in about 15 seconds and completed
+the floor. At the debrief they said they expected a thrown rock to draw the
+guard, and that while it was in the air they were not sure it would — an
+expectation they traced to the baseline attempt.
+
+That last point is the most useful thing in this session. The dead zone was
+not merely annoying; it ended a playthrough. A participant who does not play
+games had no way to tell a silently ineffective throw from a mis-aimed one,
+so the mechanic read as unreliable rather than as something they were doing
+wrong.
+
+### Limitations of this comparison
+
+- **P2 has now played twice.** Part of the improvement is learning the game
+  rather than the changes. Completing a tower they had already seen two
+  thirds of is easier the second time, and the 15-second first jump benefits
+  from knowing the controls exist.
+- **Six revisions shipped in one build.** This session cannot isolate which
+  change produced which effect. The Floor 2 result and the Floor 3 result are
+  separable only because they concern different floors and different failure
+  modes; the controls card and the depth cue are not separable from each
+  other at all.
+- **One returning participant is a formative check**, not evidence about
+  players in general. Three of the four sessions in this round ended in
+  completion, but with three participants that is a count, not a rate.
+- **The Floor 3 baseline detail is a recollection.** P2's account of where
+  their baseline run ended was given six days later, at this session. The
+  original notes record the Floor 2 stall as the headline and no Floor 3
+  comment. The two are consistent — a slow Floor 2 then a hard stop on
+  Floor 3 — but the Floor 3 detail is weaker evidence than a contemporaneous
+  observation and is marked as such in the raw records.
+- **Q1 is unresolved by this session.** P2 took the safe branch at both forks
+  at baseline and again here, so the retest adds nothing about whether the
+  risky branch ever appeals. See Section 7.
 
 ---
 
@@ -212,11 +323,51 @@ each produced the intended consequence: P1's risky route cost more attempts and
 saved time overall; P2's safe route was survivable but slow.
 
 **The confound, stated plainly.** P1 plays games frequently and P2 does not. The
-split in route choice lines up exactly with the split in experience, so this
-evidence cannot separate *"the tradeoff is well judged"* from *"experienced
-players take risks and inexperienced ones do not."* Distinguishing them needs a
-second experienced player choosing safe, or a second novice choosing risky.
-Neither session provides that. **[FILL: say what P3 did, and whether it helps.]**
+split in route choice lines up exactly with the split in experience, so the
+first two sessions cannot separate *"the tradeoff is well judged"* from
+*"experienced players take risks and inexperienced ones do not."* Distinguishing
+them needs a second experienced player choosing safe, or a second novice
+choosing risky.
+
+**What P3 added.** P3 plays Nintendo games — comfortable with platformers, but
+not the frequent player P1 is. They took the **risky** branch at the first fork,
+deliberately and for the coins, **failed it, and took the safe branch at the
+second fork.**
+
+That is the single most useful observation in the round for this question, for
+three reasons.
+
+First, it is the first evidence of a player *changing* their route. P1 and P2
+each picked one kind of branch and stayed with it, which is consistent with
+temperament or skill deciding the matter before the level does. P3 picked,
+paid, and revised — which is a decision being made about the level rather than
+brought to it.
+
+Second, it answers the second half of Q1 directly. The question was not only
+whether anyone takes the risky branch, but whether taking it *feels worth the
+cost*. P3's answer, in behaviour rather than words, was: worth trying, and not
+worth repeating after it went badly. The cost registered.
+
+Third, it partially breaks the confound. P3 is a reasonably experienced player
+who ended on the safe branch, which the paragraph above names as one of the two
+observations needed. It is partial rather than complete: P3 arrived at safety
+through failure rather than choosing it up front, and a frequent player
+choosing safe from the start would be stronger still.
+
+**Where Q1 now stands.** Across three participants: one took risky throughout
+and finished, one took safe throughout and did not finish at baseline, and one
+took risky, failed, and switched. All three understood the signposts well
+enough to make a choice before committing — nobody asked which branch was
+which. The branch chosen is still correlated with how much each person plays
+games, and three participants cannot settle that. What the round does show is
+that the risky branch attracts players rather than being ignored, and that its
+cost is legible enough to change a mind within a single session.
+
+**What was not measured.** Coins collected out of sixteen, and deaths per
+branch, were not counted in any session. Those were named in the protocol as
+Q1 measures and were missed in all four. Route choice carried the question
+instead. A further round should count both, since "attracts players" and "is
+worth the cost" are only loosely evidenced by route choice alone.
 
 **On equal outcomes.** The design does not aim for both routes to be chosen
 equally often, and the assignment does not require it. It aims for both to be
