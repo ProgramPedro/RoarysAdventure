@@ -11,6 +11,8 @@ Release build: `4a1fe70`. Baseline build: `fdc321d`, 21 November 2026.
 Tested on a MacBook Pro (Mac16,1), Apple M4, 16 GB, macOS 26.5.2 (25F84),
 Apple clang 21.0.0, CMake 4.2.1, Ninja 1.13.2.
 
+Gameplay video: https://youtu.be/QJ0voM_DB-o
+
 ## Intended Experience and Definition of Done
 
 Roary climbs a four floor tower to rescue Pawlina and meets a different genre on
@@ -415,9 +417,19 @@ build.
 
 ## Reflection and Remaining Limitations
 
-> Pedro / Remberto: your reflection goes here, then delete this line. Round 1
-> changed how we saw the game, the revision we are least sure about, and what we
-> would test next with another week. Everything below this is written.
+What Round 1 changed most about how we saw the game was not a bug. It was that
+the person who does not play games stalled in a different place, and for
+different reasons, than the person who does.
+
+The revision I was least sure about was the aiming of the rock, because I
+initially wanted to make it only show up once the rock was thrown so that it
+would not take up the screen. It added clutter and I was unsure at first. After
+testing, the outcome was good and the users enjoyed it.
+
+What I would test next if I had another week is the enjoyment of the game
+through level 2, as it is a fairly hard level. Although it was developed that
+way, I want to know if it brings more frustration compared to enjoyment, and
+from there make the revisions necessary.
 
 The parry on the Top Floor is the clearest thing the testing left unresolved. It
 is that floor's meaningful choice, since the dash is the only escape from a
