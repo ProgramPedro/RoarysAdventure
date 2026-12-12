@@ -11,3 +11,6 @@ out/
 build/
 vcpkg_installed/
 compile_commands.json
+
+# Submission archives. Built from the tracked files, so never tracked itself.
+*.zip

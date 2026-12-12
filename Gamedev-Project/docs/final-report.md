@@ -588,6 +588,36 @@ Three other Floor 3–4 limitations ship with this release:
   not included as a still; it is shown in the gameplay video, because a single
   frame of the tunnel does not hold still long enough to read the legend and the
   tile under Roary at the same time.
+
+  ![Fork 1 on Floor 1: the LONG STAIR and LAUNCH PAD signposts, with the checkpoint flag between them](screenshots/1-fork-signposts.png)
+
+  **C.1** — `1-fork-signposts.png`. Fork 1 on Floor 1. Both branches are named
+  and costed before the player commits: SAFE - 6 STEPS - NO COINS against
+  RISKY - 3 LEDGES - 3 COINS. See §7.
+
+  ![The controls card opening Floor 3, the scene frozen and blurred behind it](screenshots/2-controls-card.png)
+
+  **C.2** — `2-controls-card.png`. The controls card opening Floor 3, with the
+  scene frozen and blurred behind it and Roary demonstrating in the inset. This
+  is Revision 5.1, extended to Floors 3–4 after the HW#4 feedback in §2.
+
+  ![Fork 2 on the midway ledge: WIDE PATH against NARROW LEAP](screenshots/3-fork2-signposts.png)
+
+  **C.3** — `3-fork2-signposts.png`. Fork 2, on the midway ledge: WIDE PATH
+  against NARROW LEAP. See §7.
+
+  ![Floor 3 aiming a rock: the landing marker and the ring showing how far the noise carries](screenshots/4-rock-aim-preview.png)
+
+  **C.4** — `4-rock-aim-preview.png`. Floor 3 with a throw being aimed. The
+  marker is where the rock will land and the ring is how far the noise carries,
+  so the player can see before throwing whether the guard is inside it. This is
+  Revision 5.7, the fix for the problem P2 and P3 both hit — see §5.6 and §5.7.
+
+  ![Floor 4 with Rocky stunned: the ring on the deck and the prompt to attack](screenshots/5-rocky-stunned.png)
+
+  **C.5** — `5-rocky-stunned.png`. Floor 4 immediately after Rocky's charge
+  hits the parapet. The ring on the deck marks the punish window and the prompt
+  reads ROCKY IS DOWN - TOUCH HIM TO ATTACK.
 - **D — Verification output:** both scripts were run against the submitted
   commit on 11 December 2026. Re-run them with `python3 tools/regression_check.py`
   and `python3 tools/clean_package_test.py`.

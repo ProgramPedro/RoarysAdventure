@@ -440,6 +440,32 @@ All tuning values, such as sizes, speeds, colours and level layouts, are in
 src/core/Config.h. The Floor 1 and Floor 2 layouts are in PlatformerLevel.h and
 TunnelLevel.h.
 
+docs: the written submission. `final-report.md` is the Phase III design and
+testing report, `playtest-records.md` holds the raw session notes it draws on,
+and `definition-of-done.md` is the scope agreement written before the phase
+started. `docs/screenshots` holds the figures used in the report's Appendix C.
+
+tools: verification and packaging scripts. `regression_check.py` runs the
+automated release checks, `clean_package_test.py` proves the submission builds
+on its own, `check_platformer_reach.py` and `check_tunnel_solvable.py` prove
+Floors 1 and 2 are completable, `ppm_to_png.py` converts `--screenshot` output,
+and `md_to_print_html.py` renders a report to PDF-ready HTML.
+
+
+## Exporting the Reports to PDF
+
+The reports are written in Markdown. To produce a PDF without installing
+anything:
+
+```bash
+python3 tools/md_to_print_html.py docs/final-report.md docs/export/final-report.html
+open docs/export/final-report.html
+```
+
+Then File > Print > Save as PDF in the browser. The generated HTML embeds the
+screenshots, so it is a single portable file; `docs/export/` is not tracked
+because it is derived from `docs/*.md`.
+
 
 ## Gen AI Statement
 
