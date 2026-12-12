@@ -569,7 +569,19 @@ Three other Floor 3–4 limitations ship with this release:
 
 - **A — Raw Phase III test records:** `docs/playtest-records.md`
 - **B — Definition of done:** `docs/definition-of-done.md`
-- **C — Screenshots:** **[FILL: fork signposts, controls card, depth cue,
-  Floor 2 tile types, checkpoint flag]**
+- **C — Screenshots:** `docs/screenshots/`
+
+  | File | Shows | Relates to |
+  |---|---|---|
+  | `1-fork-signposts.png` | Fork 1 on Floor 1: LONG STAIR, "SAFE - 6 STEPS - NO COINS" against LAUNCH PAD, "RISKY - 3 LEDGES - 3 COINS", with the checkpoint flag between them | The meaningful choice (§7) |
+  | `3-fork2-signposts.png` | Fork 2 on the midway ledge: WIDE PATH against NARROW LEAP | The meaningful choice (§7) |
+  | `2-controls-card.png` | The controls card opening Floor 3, with the scene frozen and blurred behind it and Roary demonstrating in the inset | Revision 5.1, extended to Floors 3–4 |
+  | `7-crumbling-tiles.png` | Floor 2's crumbling section, and the legend naming every tile by shape rather than colour | Revision 5.5 |
+  | `4-tunnel-tiles.png` | Floor 2's speed and ice section | Revisions 5.4 and 5.5 |
+  | `5-rock-aim-preview.png` | Floor 3: the landing marker and the circle showing how far the noise carries | Revision 5.7 |
+  | `6-rocky-stunned.png` | Floor 4: the ring on the deck and "ROCKY IS DOWN - TOUCH HIM TO ATTACK" | The punish window, and the HW#4 clarity feedback (§2) |
+
+  All were captured from the release build using the `--screenshot` flag and
+  converted with `tools/ppm_to_png.py`.
 - **D — Verification output:** paste the console output of
   `regression_check.py` and `clean_package_test.py`
