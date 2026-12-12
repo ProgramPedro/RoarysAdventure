@@ -212,13 +212,6 @@ void TunnelScene::handleInput(const Input& input) {
         ctx().manager.requestScene(SceneId::LevelSelect);
         return;
     }
-    if (input.wasPressed(GLFW_KEY_C)) {
-        std::cout << "[Floor 2] DEBUG complete at " << static_cast<int>(distance_)
-                  << "m, " << wipeouts_ << " wipeout(s)\n";
-        ctx().progress.markCompleted(1);
-        ctx().manager.requestScene(SceneId::LevelSelect);
-        return;
-    }
     if (finished_) {
         strafeInput_ = 0.0f;
         return;

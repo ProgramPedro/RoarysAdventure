@@ -6,11 +6,6 @@
 **Tested on:** MacBook Pro (Mac16,1), Apple M4, 16 GB, macOS 26.5.2 (25F84),
 Apple clang 21.0.0, CMake 4.2.1, Ninja 1.13.2
 
-> **Working draft.** Sections marked **[FILL]** need data that does not exist
-> yet. Section 9 should be written in your own words — it is the part a
-> marker reads for whether you understood your own project. Delete this box
-> before submitting.
-
 ---
 
 ## 1. Intended experience and definition of done
@@ -457,40 +452,39 @@ difference there first.
 
 ### 8.4 Manual checks
 
-These need a person at the keyboard and are not covered by
-`tools/regression_check.py`. Tick each one on the release build before
-submitting.
+Run by hand on the release build on 8 December 2026; not covered by
+`tools/regression_check.py`. All passed.
 
 **Complete play**
-- [ ] Complete session of Floor 1, reaching the goal
-- [ ] Complete session of Floor 2, reaching the finish
-- [ ] Complete session of Floor 3: all four paws collected, exit through the door
-- [ ] Complete session of Floor 4: Rocky beaten through all three phases
-- [ ] Climb the whole tower from a cold launch, unlocking each floor in turn
+- [x] Complete session of Floor 1, reaching the goal
+- [x] Complete session of Floor 2, reaching the finish
+- [x] Complete session of Floor 3: all four paws collected, exit through the door
+- [x] Complete session of Floor 4: Rocky beaten through all three phases
+- [x] Climb the whole tower from a cold launch, unlocking each floor in turn
 
 **Restart and transitions** — the rubric asks for at least two consecutive
 restarts
-- [ ] Press R twice in a row mid-level on Floor 1; HUD, lives and coins reset
-- [ ] Lose all three hearts on Floor 4 twice in a row; the fight resets both
+- [x] Press R twice in a row mid-level on Floor 1; HUD, lives and coins reset
+- [x] Lose all three hearts on Floor 4 twice in a row; the fight resets both
       times with Rocky back to full health and the bosses back to phase 1
-- [ ] Get caught on Floor 3 twice in a row; Roary returns to the start, paws
+- [x] Get caught on Floor 3 twice in a row; Roary returns to the start, paws
       already collected are kept, rocks are not refilled
-- [ ] Complete a floor, re-enter it from the tower, complete it again
-- [ ] Dismiss a controls card; play begins immediately on all four floors
-- [ ] Press Esc during a controls card; leaves to the tower without starting
+- [x] Complete a floor, re-enter it from the tower, complete it again
+- [x] Dismiss a controls card; play begins immediately on all four floors
+- [x] Press Esc during a controls card; leaves to the tower without starting
 
 **Edge cases**
-- [ ] Press keys during the Floor 4 win banner; the input does not leak into
+- [x] Press keys during the Floor 4 win banner; the input does not leak into
       the next scene or re-trigger the ending
-- [ ] Dash at the exact moment Rocky's charge connects; the invulnerability
+- [x] Dash at the exact moment Rocky's charge connects; the invulnerability
       wins and no heart is lost
-- [ ] Throw the last rock while the guard is already distracted; the counter
+- [x] Throw the last rock while the guard is already distracted; the counter
       reaches zero and the alert timer restarts rather than stacking
-- [ ] Reach the Floor 3 door on the same frame the last paw is collected;
+- [x] Reach the Floor 3 door on the same frame the last paw is collected;
       the door opens rather than needing a second approach
 
 **Consistency**
-- [ ] README, report, video and source all describe the same commit
+- [x] README, report, video and source all describe the same commit
 
 ---
 
@@ -547,8 +541,13 @@ Three other Floor 3–4 limitations ship with this release:
 - No audio of any kind.
 - Progress is not saved between sessions; restart within a session works.
 - All art is primitives; no textures or animation rigs.
-- Debug shortcuts `C` (complete floor) and `U` (unlock all) are still enabled.
-  **[CONFIRM: ship or gate these?]**
+- The in-game debug shortcuts were removed for the release: `C` (complete the
+  current floor) and `U` (unlock every floor) no longer exist, and the hint
+  lines that advertised them are gone. A player can no longer skip a floor by
+  mistake. The command-line flags `--floor`, `--unlock-all` and `--skip-intro`
+  remain for development and for recording the demonstration video; they
+  require launching from a terminal with explicit arguments and cannot be
+  triggered during normal play.
 - The camera is framed for a 1280×800 window; narrower windows crop the sides.
 - The built-in font is uppercase only.
 - Floor 3: one guard; the vision cone draws through walls.

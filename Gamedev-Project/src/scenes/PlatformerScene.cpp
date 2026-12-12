@@ -179,15 +179,6 @@ void PlatformerScene::handleInput(const Input& input) {
         return;
     }
 
-    // Debug shortcut, same as the placeholder scenes so testing stays uniform.
-    if (input.wasPressed(GLFW_KEY_C)) {
-        std::cout << "[Floor 1] DEBUG complete - " << coinsCollected_ << "/"
-                  << level1::kTotalCoins << " coins, " << falls_ << " fall(s), "
-                  << enemiesDefeated_ << " squashed\n";
-        ctx().progress.markCompleted(0);
-        ctx().manager.requestScene(SceneId::LevelSelect);
-        return;
-    }
 
     if (reachedGoal_) {
         moveInput_ = glm::vec2(0.0f);
@@ -1157,7 +1148,7 @@ void PlatformerScene::drawHud() {
 
     text.drawCentered("WASD - MOVE     SPACE - JUMP     R - RESPAWN",
                       centerX, height - px(78.0f), px(cfg::kHintScale), cfg::kTextPrimary);
-    text.drawCentered("ESC - BACK TO THE TOWER     C - DEBUG COMPLETE",
+    text.drawCentered("ESC - BACK TO THE TOWER",
                       centerX, height - px(48.0f), px(cfg::kHintScale), cfg::kTextDim);
 
     text.end();

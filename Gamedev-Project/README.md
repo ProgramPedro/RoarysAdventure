@@ -58,7 +58,6 @@ Mouse: hover a floor to select it, click to enter
 
 Esc: quit
 
-U: debug, unlock every floor
 
 ### Floor 1: Platform Peril
 
@@ -95,7 +94,78 @@ is charging parries him, and the next hit then does double damage.
 
 Esc: back to the tower
 
-C: debug, mark the floor complete and unlock the next one
+
+## Phase III Changes
+
+What changed since the HW#4 submission. Every item below came from a Phase III
+playtest session except where noted; the sessions themselves are in
+`docs/playtest-records.md` and the reasoning in `docs/final-report.md`.
+
+### From Round 1 playtesting
+
+**Floor 1 — an unlandable jump.** P1 found a launch-pad jump that could not be
+landed when approached at full speed from the left: reversing in mid-air costs
+about 0.26s of a 0.63s flight and moved the landing roughly 1.8 units. The
+ledge was widened to span the whole landing window, and the reachability
+checker now simulates mid-air direction reversal so the same class of bug
+cannot reappear unnoticed.
+
+**Floor 1 — depth cues.** P1 could not judge how high or how far Roary was
+travelling. He now drops a ladder of evenly spaced rungs to a ringed shadow,
+so height reads as a length rather than a position on screen.
+
+**Floor 1 — checkpoints.** A death now costs one section rather than the whole
+climb.
+
+**Floor 2 — difficulty.** P2 spent most of a 30-minute session on Floor 2 and
+did not finish the tower. Top speed 16.5 → 15.0, start speed 11 → 10, ramp
+0.22 → 0.18, crate height 1.15 → 1.02, crumble delay 0.42 → 0.58, ice grip
+0.30 → 0.40, coyote time 0.10 → 0.14. The spring rise was raised 4.20 → 4.60
+because the lower speed shortened every jump.
+
+**Floor 2 — non-colour tile cues.** Crumbling and ice tiles were distinguished
+by colour alone; both now carry a shape as well.
+
+**Floor 3 — the rock that could not be heard.** A thrown rock always travelled
+its full 8-unit range and never stopped at the guard, so throwing from nearer
+than 2.5 units sent it past him and the noise landed outside his 5.5-unit
+hearing radius. Two of three participants hit this, and it ended P2's baseline
+run. A rock now stops where its flight line passes within 1.3 units of the
+guard.
+
+**Floor 3 — the aim preview.** Neither the throw range nor the hearing radius
+was visible, so a failed throw taught nothing. The deck now shows where the
+next rock lands and the circle its noise covers, drawn from the same function
+the throw itself uses.
+
+**All floors — a controls card.** Each floor opens with a card that freezes the
+scene, names each key beside what it does, and shows Roary performing the
+action in a 3D inset. Floors 1 and 2 received this from P2's session; Floors 3
+and 4 were given the same card afterwards so the whole tower introduces itself
+the same way.
+
+### Added this phase, not from playtesting
+
+**Owlsley, the third boss.** The top floor now has three phases. Rocky fights
+alone from 10 health, Sebastian joins at 7, and Owlsley at 4. Owlsley crosses
+the arena from outside it along a zig zag drawn on the deck beforehand, then
+leaves and returns on a new line.
+
+**The parry.** Dashing through Rocky while he is charging parries him and the
+next hit does double damage.
+
+### Release preparation
+
+**Debug shortcuts removed.** `C` (complete the current floor) and `U` (unlock
+every floor) no longer exist, so a floor cannot be skipped by a mistaken key
+press. The command-line flags `--floor`, `--unlock-all` and `--skip-intro`
+remain for development and for recording the video; they need explicit
+arguments at launch and cannot be triggered during play.
+
+**Verification tooling.** `tools/regression_check.py` runs 17 automated
+release checks; `tools/clean_package_test.py` builds the shipping files in an
+empty folder to prove the submission is self-contained; `PerfMonitor` records
+per-floor frame times and prints a summary on exit.
 
 ## Implemented Features
 
@@ -286,7 +356,7 @@ Progress is not saved between sessions.
 
 The built in font is uppercase letters only.
 
-Debug shortcuts are still enabled: C completes a floor and U unlocks every floor.
+The in-game debug shortcuts were removed for this release. The command line flags --floor, --unlock-all and --skip-intro remain for development and for recording the demonstration video; they require explicit arguments at launch and cannot be triggered during normal play.
 
 The camera is framed for a 1280 by 800 window, so narrower windows crop the sides.
 

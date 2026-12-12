@@ -106,11 +106,6 @@ void StealthScene::handleInput(const Input& input) {
         return;
     }
 
-    if (input.wasPressed(GLFW_KEY_C)) {
-        ctx().progress.markCompleted(kFloorIndex);
-        returnToMenu();
-        return;
-    }
 
     glm::vec2 direction(0.0f);
 
@@ -601,7 +596,7 @@ void StealthScene::drawUi() {
 
     text.drawCentered("WASD - MOVE     SHIFT - SNEAK     E - THROW A ROCK",
                       centerX, bottom - px(90.0f), hint, cfg::kTextPrimary);
-    text.drawCentered("ESC - BACK TO THE TOWER     C - DEBUG COMPLETE",
+    text.drawCentered("ESC - BACK TO THE TOWER",
                       centerX, bottom - px(54.0f), hint, cfg::kTextDim);
 
     text.end();

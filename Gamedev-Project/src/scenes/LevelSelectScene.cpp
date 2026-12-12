@@ -228,10 +228,6 @@ void LevelSelectScene::handleInput(const Input& input) {
         return;
     }
 
-    // --- debug ---------------------------------------------------------------
-    if (input.wasPressed(GLFW_KEY_U)) {
-        ctx().progress.unlockAll();
-    }
 }
 
 //=============================================================================
@@ -1023,7 +1019,7 @@ void LevelSelectScene::drawUi() {
                       centerX, panelY + px(136.0f),
                       px(cfg::kHintScale), cfg::kTextDim);
 
-    text.drawCentered("MOUSE - HOVER AND CLICK A FLOOR     U - DEBUG UNLOCK ALL",
+    text.drawCentered("MOUSE - HOVER AND CLICK A FLOOR",
                       centerX, panelY + px(162.0f),
                       px(cfg::kHintScale), cfg::kTextDim);
 
