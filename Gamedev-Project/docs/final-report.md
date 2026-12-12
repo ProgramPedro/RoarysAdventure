@@ -6,7 +6,7 @@ Names: Pedro Re, Remberto Silva
 
 Panther IDs: 6409617 , 6441494
 
-Release build: `RELEASE_HASH`. Baseline build: `fdc321d`, 21 November 2026.
+Release build: `4a1fe70`. Baseline build: `fdc321d`, 21 November 2026.
 
 Tested on a MacBook Pro (Mac16,1), Apple M4, 16 GB, macOS 26.5.2 (25F84),
 Apple clang 21.0.0, CMake 4.2.1, Ninja 1.13.2.
