@@ -36,6 +36,23 @@
 
 bool BossScene::init() {
     resetFight();
+
+    // The controls card. The dash is the whole fight, so it gets two entries:
+    // what the key does, and the thing a player would never guess - that
+    // dashing INTO a charge is rewarded rather than punished.
+    static const TutorialStep kSteps[] = {
+        {"WASD / ARROWS", "MOVE",  "STAY OUT OF THE RED CHARGE LANE",        DemoAction::Run},
+        {"SPACE",         "DASH",  "A SHORT BURST - NOTHING CAN HURT YOU",   DemoAction::Strafe},
+        {"SPACE",         "PARRY", "DASH THROUGH A CHARGE: NEXT HIT DOUBLES", DemoAction::Jump},
+        {"TOUCH ROCKY",   "ATTACK", "ONLY WHILE HE IS DOWN AFTER A CRASH",   DemoAction::Stomp},
+    };
+
+    if (!ctx().debugStart.skipIntro) {
+        tutorial_.begin("TOP FLOOR - RIVAL SHOWDOWN",
+                        "BEAT ROCKY. THE OTHER TWO CANNOT BE HURT.",
+                        kSteps, 4);
+    }
+
     return true;
 }
 
@@ -44,6 +61,12 @@ void BossScene::returnToMenu() {
 }
 
 void BossScene::handleInput(const Input& input) {
+    // While the card is up it owns the input, so a press meant to dismiss it
+    // cannot also fire a dash.
+    if (tutorial_.handleInput(input)) {
+        return;
+    }
+
     if (input.wasPressed(GLFW_KEY_ESCAPE)) {
         returnToMenu();
         return;
@@ -547,6 +570,13 @@ void BossScene::resetFight() {
 }
 
 void BossScene::update(float deltaTime) {
+    // The card freezes the fight. Rocky does not charge and Roary cannot be
+    // hit while the player is still reading.
+    if (tutorial_.active()) {
+        tutorial_.update(deltaTime);
+        return;
+    }
+
     if (outcomeTimer_ > 0.0f) {
         outcomeTimer_ = std::max(0.0f, outcomeTimer_ - deltaTime);
 
@@ -612,6 +642,9 @@ void BossScene::render() {
     drawOwlsley();
     drawPlayer();
     drawUi();
+
+    // Last, so the blur takes in the HUD as well as the arena.
+    tutorial_.render(ctx(), uiScale_);
 }
 
 void BossScene::drawArena() {

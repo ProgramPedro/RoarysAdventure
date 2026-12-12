@@ -70,6 +70,22 @@ bool StealthScene::init() {
 
     rocksLeft_ = cfg::kF3RockCount;
 
+    // The controls card, ordered the way the floor teaches them: you move,
+    // then you learn that moving slower keeps you hidden, then the rock -
+    // which is the floor's one scarce resource and the thing most worth
+    // explaining before it is spent.
+    static const TutorialStep kSteps[] = {
+        {"WASD / ARROWS", "MOVE",   "KEEP OUT OF THE GUARD'S CONE",        DemoAction::Run},
+        {"SHIFT",         "SNEAK",  "SLOWER, BUT HE CANNOT SEE AS FAR",    DemoAction::Strafe},
+        {"E",             "THROW",  "ONLY TWO ROCKS - THEY PULL HIM AWAY", DemoAction::Jump},
+    };
+
+    if (!ctx().debugStart.skipIntro) {
+        tutorial_.begin("FLOOR 3 - SILENT PAWS",
+                        "COLLECT ALL FOUR PAWS, THEN LEAVE BY THE DOOR.",
+                        kSteps, 3);
+    }
+
     return true;
 }
 
@@ -78,6 +94,13 @@ void StealthScene::returnToMenu() {
 }
 
 void StealthScene::handleInput(const Input& input) {
+    // While the card is up it owns the input: it returns true once it has
+    // consumed the press, so nothing below runs and Roary cannot wander off
+    // behind it.
+    if (tutorial_.handleInput(input)) {
+        return;
+    }
+
     if (input.wasPressed(GLFW_KEY_ESCAPE)) {
         returnToMenu();
         return;
@@ -365,6 +388,13 @@ void StealthScene::throwRock() {
 }
 
 void StealthScene::update(float deltaTime) {
+    // The card freezes the floor. The guard does not patrol and nothing can
+    // catch Roary while the player is still reading.
+    if (tutorial_.active()) {
+        tutorial_.update(deltaTime);
+        return;
+    }
+
     movePlayer(deltaTime);
     collectNearbyItems();
     checkDoor();
@@ -404,6 +434,9 @@ void StealthScene::render() {
     drawRoary();
     drawVisionCone();
     drawUi();
+
+    // Last, so the blur takes in the HUD as well as the world.
+    tutorial_.render(ctx(), uiScale_);
 }
 
 void StealthScene::drawRoom() {

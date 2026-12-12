@@ -23,6 +23,7 @@
 
 #include "core/Config.h"
 #include "core/Scene.h"
+#include "core/TutorialOverlay.h"
 
 #include <array>
 #include <glm/vec2.hpp>
@@ -191,4 +192,8 @@ private:
     bool  victory_      = false;
 
     float uiScale_ = 1.0f;
+
+    // The controls card shown when the fight opens, the same one the other
+    // floors use. It freezes the arena until dismissed.
+    TutorialOverlay tutorial_;
 };

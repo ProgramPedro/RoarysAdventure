@@ -12,6 +12,7 @@
 
 #include "core/Config.h"
 #include "core/Scene.h"
+#include "core/TutorialOverlay.h"
 
 #include <array>
 #include <glm/vec2.hpp>
@@ -89,4 +90,8 @@ private:
     int rocksLeft_ = 0;
 
     float uiScale_ = 1.0f;
+
+    // The controls card shown when the floor opens, the same one Floors 1
+    // and 2 use. It freezes the scene until dismissed.
+    TutorialOverlay tutorial_;
 };
