@@ -25,7 +25,14 @@ already in as a first version.
 
 ## Gameplay Video
 
-https://youtu.be/MJoa_4KcZnw
+**HW #5 (current):** https://youtu.be/QJ0voM_DB-o
+
+Recorded from a normal launch on the submitted build. Shows the tower menu, each
+floor's controls card, Floor 1's branching fork, Floor 2's tunnel, Floor 3's
+stealth run with the rock aim preview, and the Top Floor boss fight including the
+parry, Sebastian joining, Owlsley's pass and the end condition.
+
+**HW #4 (earlier alpha, kept for reference):** https://youtu.be/MJoa_4KcZnw
 
 Roughly three minutes, recorded from a normal launch. Shows the tower menu, the
 Top Floor boss fight in full including the parry and Sebastian joining at half

@@ -426,12 +426,14 @@ no player could complete at the original grip value.
 ### 8.3 Performance
 
 Measured by `PerfMonitor`, which records every frame of normal play and reports
-per floor. The first 20 frames of each segment are discarded because shader
-compilation and texture upload happen there. **Method.** Each floor was run for 600 frames on the tested machine, with the
-first 20 discarded, giving 580 measured frames per floor — roughly five
-seconds of continuous play each, and nearly seven for the tunnel. Figures are
-per frame in milliseconds; the two right-hand columns count frames that missed
-a 60 Hz budget (16.7 ms) and a 30 Hz one (33.3 ms).
+per floor.
+
+**Method.** Each floor was run for 600 frames on the tested machine. The first
+20 of each are discarded, because shader compilation and texture upload happen
+there and would otherwise dominate the average; that leaves 580 measured frames
+per floor, roughly five seconds of continuous play each and nearly seven for
+the tunnel. Figures are per frame in milliseconds; the two right-hand columns
+count frames that missed a 60 Hz budget (16.7 ms) and a 30 Hz one (33.3 ms).
 
 | Segment | Frames | Avg | 99th pct | Worst | >16.7 ms | >33.3 ms |
 |---|---|---|---|---|---|---|
@@ -498,15 +500,17 @@ restarts
 
 ## 9. Reflection and remaining limitations
 
-> **Write this section yourselves.** It is the part that shows you understood
-> your own project, and it should sound like you. Prompts below, not text to
-> keep.
+> **>>> PEDRO / REMBERTO: the three bullets below are still prompts, not
+> answers. Write them in your own words before exporting the PDF, then delete
+> this box. Everything after the bullets is finished. <<<**
 
-- What did Round 1 change about how you saw the game? The most useful finding
-  was arguably not a bug but that the person who does not play games stalled in
-  a different place, and for different reasons, than the person who does.
-- Which revision are you least sure about, and why?
-- What would you test next if you had another week?
+- **What did Round 1 change about how you saw the game?** The most useful
+  finding was arguably not a bug but that the person who does not play games
+  stalled in a different place, and for different reasons, than the person who
+  does.
+- **Which revision are you least sure about, and why?** _(to write)_
+- **What would you test next if you had another week?** _(to write)_
+
 **Floors 3 and 4 — what the testing left unresolved.**
 
 The parry on Floor 4 is the clearest case. It is the floor's meaningful
@@ -574,14 +578,77 @@ Three other Floor 3–4 limitations ship with this release:
   | File | Shows | Relates to |
   |---|---|---|
   | `1-fork-signposts.png` | Fork 1 on Floor 1: LONG STAIR, "SAFE - 6 STEPS - NO COINS" against LAUNCH PAD, "RISKY - 3 LEDGES - 3 COINS", with the checkpoint flag between them | The meaningful choice (§7) |
-  | `3-fork2-signposts.png` | Fork 2 on the midway ledge: WIDE PATH against NARROW LEAP | The meaningful choice (§7) |
   | `2-controls-card.png` | The controls card opening Floor 3, with the scene frozen and blurred behind it and Roary demonstrating in the inset | Revision 5.1, extended to Floors 3–4 |
-  | `7-crumbling-tiles.png` | Floor 2's crumbling section, and the legend naming every tile by shape rather than colour | Revision 5.5 |
-  | `4-tunnel-tiles.png` | Floor 2's speed and ice section | Revisions 5.4 and 5.5 |
-  | `5-rock-aim-preview.png` | Floor 3: the landing marker and the circle showing how far the noise carries | Revision 5.7 |
-  | `6-rocky-stunned.png` | Floor 4: the ring on the deck and "ROCKY IS DOWN - TOUCH HIM TO ATTACK" | The punish window, and the HW#4 clarity feedback (§2) |
+  | `3-fork2-signposts.png` | Fork 2 on the midway ledge: WIDE PATH against NARROW LEAP | The meaningful choice (§7) |
+  | `4-rock-aim-preview.png` | Floor 3: the landing marker and the circle showing how far the noise carries | Revision 5.7 |
+  | `5-rocky-stunned.png` | Floor 4: the ring on the deck and "ROCKY IS DOWN - TOUCH HIM TO ATTACK" | The punish window, and the HW#4 clarity feedback (§2) |
 
   All were captured from the release build using the `--screenshot` flag and
-  converted with `tools/ppm_to_png.py`.
-- **D — Verification output:** paste the console output of
-  `regression_check.py` and `clean_package_test.py`
+  converted with `tools/ppm_to_png.py`. Floor 2's tile legend (Revision 5.5) is
+  not included as a still; it is shown in the gameplay video, because a single
+  frame of the tunnel does not hold still long enough to read the legend and the
+  tile under Roary at the same time.
+- **D — Verification output:** both scripts were run against the submitted
+  commit on 11 December 2026. Re-run them with `python3 tools/regression_check.py`
+  and `python3 tools/clean_package_test.py`.
+
+  `tools/regression_check.py` — **17 checks, 17 passed, 0 failed**
+
+  ```
+  1. Build
+    builds without error                                 PASS
+    no compiler warnings                                 PASS
+  2. Level data
+    Floor 1 is completable                               PASS
+    Floor 2 is completable                               PASS
+  3. Normal launch
+    level select launches and renders                    PASS
+    floor 1 launches (PlatformerScene)                   PASS
+    floor 2 launches (TunnelScene)                       PASS
+    floor 3 launches (StealthScene)                      PASS
+    floor 4 launches (BossScene)                         PASS
+    controls card holds Floor 1 until dismissed          PASS
+  4. End conditions
+    Floor 1 goal fires                                   PASS
+    Floor 1 marks progress                               PASS
+    Floor 1 returns to the tower                         PASS
+    Floor 2 finish fires                                 PASS
+    Floor 2 returns to the tower                         PASS
+  5. Repeated restart
+    survives many consecutive restarts without crashing  PASS (900 frames)
+  6. Edge case
+    goal on frame one does not crash the switch          PASS
+  7. Performance (100 frames per scene, measured in the runs above)
+    PlatformerScene  avg 11.98 ms (83 fps)  worst 20.75 ms  over 33.3ms: 0
+    TunnelScene      avg 12.53 ms (80 fps)  worst 28.94 ms  over 33.3ms: 0
+    StealthScene     avg 12.18 ms (82 fps)  worst 24.68 ms  over 33.3ms: 0
+    BossScene        avg 12.78 ms (78 fps)  worst 29.95 ms  over 33.3ms: 0
+  ```
+
+  These averages are higher than the ones in §8.3 and that is expected, not a
+  contradiction. The regression script runs only 100 frames per scene, so the
+  startup cost — shader compilation and the first texture upload — is spread
+  over a tenth as many frames as in the 600-frame runs §8.3 reports. The worst
+  frames agree closely between the two, which is the figure that matters for
+  whether a stutter is visible.
+
+  The script also prints seven checks it cannot make itself, because they need a
+  person at the keyboard. All seven were done by hand and all seven passed; they
+  are the manual rows in §8.
+
+  `tools/clean_package_test.py` — **PASSED**
+
+  ```
+  copied 63 files
+  excluded: out, build, .vs, vcpkg_installed, x64, .git   (all absent)
+  package size 1480.4 KB
+  configure ok
+  build ok (0 warnings)
+  runs from the package ok
+  PASSED - the package builds and runs on its own.
+  ```
+
+  This matters because it proves the submitted zip is self-contained: the script
+  copies only the tracked files into an empty folder, then configures, builds and
+  launches from that copy alone, so nothing in the build depends on a file left
+  over in our working directory.

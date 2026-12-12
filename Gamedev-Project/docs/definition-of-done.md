@@ -1,6 +1,5 @@
 # Definition of done — Roary's Adventure, Phase III
 
-> **This is a draft. The scope calls in it are the team's to make, not Claude's.**
 HW#5 Section 1 asks for a short definition of done written *before* adding more
 work, so that "finished" means something specific rather than "we ran out of
 time".

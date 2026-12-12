@@ -368,9 +368,8 @@ const float kF4PlayerHitInvuln = 1.30f;
 const glm::vec3 kF4WarnTint           {0.961f, 0.200f, 0.200f};  // red, an attack is coming
 const glm::vec3 kF4StunTint           {0.961f, 0.549f, 0.286f};  // orange, Rocky can be hit
 
-// Rocky's helpers join the fight when his health drops to these values.
-// They cannot be hurt, they only attack.
-const int kF4SebJoinHealth = 4;
+// Owlsley joins the fight once Rocky's health drops to this value. He cannot be
+// hurt, he only attacks. Sebastian's own threshold is kF4IbisJoinHealth below.
 const int kF4OwlJoinHealth = 4;   // six hits in, so he shares the last stretch
 
 // ---------------------------------------------------------------------------

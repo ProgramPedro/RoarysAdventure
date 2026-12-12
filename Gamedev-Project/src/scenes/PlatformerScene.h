@@ -22,7 +22,6 @@
 //   and carries three coins. See the diagram at the top of PlatformerLevel.h.
 //
 //   Esc             back to the tower
-//   C               DEBUG: mark the floor complete
 //
 // The level layout lives in PlatformerLevel.h and the feel is tuned from
 // cfg::plat in Config.h. Neither needs any of this file to be understood.

@@ -17,7 +17,6 @@
 //   over gaps nothing else can cross, speed tiles and ice. What each one does
 //   is tuned in cfg::tunnel; where they are is TunnelLevel.h.
 //   Esc             back to the tower
-//   C               DEBUG: mark the floor complete
 //
 // HOW THE ORIENTATION IS STORED
 //   Not as a rotation. The player is on one of FOUR faces, held as an integer
