@@ -80,7 +80,9 @@ control the card had shown.
   alerted when it should have been. With only one guard, the floor felt too easy.
 - **Floor 4:** no comments.
 
-**Debrief response:** **[FILL: ask "what did you expect to happen?" if you can still get it]**
+**Debrief response:** Asked what they expected to happen, P1 said they
+expected a thrown rock to distract the guard. They also expected the levels to
+be easier to get through than they were.
 
 ---
 
@@ -113,7 +115,17 @@ control the card had shown.
 > recollection obtained six days later, not a contemporaneous observation,
 > and is marked as such.
 
-**Debrief response:** **[FILL]**
+**Debrief response:** Asked what they expected to happen, P2 gave the same
+answer as P1: they expected a thrown rock to distract the guard, and expected
+the levels to be easier to tackle than they found them.
+
+> **How these two were recorded.** Both debrief answers above are a shared
+> summary written from recollection rather than two separately transcribed
+> responses. The substance — both participants expected a rock to distract the
+> guard, and both found the levels harder than expected — is what was
+> remembered of the 2 December sessions, not a verbatim quote from either
+> person. P3's and P4's debriefs were written down at the session and are
+> quoted as given.
 
 ---
 

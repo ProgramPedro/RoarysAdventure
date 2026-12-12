@@ -147,7 +147,8 @@ eye can count them.
 **Expected effect:** Fewer falls landing short or long of the target.
 
 ### 5.4 Balance — Floor 2 difficulty
-**Evidence:** P2 spent most of a 30-minute session on Floor 2 and did not
+**Evidence:** Both P1 and P2 said at debrief that they expected the levels to
+be easier to tackle than they found them. P2 spent most of a 30-minute session on Floor 2 and did not
 finish the tower.
 
 **Change:** Top speed 16.5 → 15.0, start speed 11 → 10, ramp 0.22 → 0.18, crate
@@ -178,6 +179,13 @@ always alerted when it should have been". P3, six days later and with no
 knowledge of P1's session, repeatedly threw rocks from close to the guard and
 got no reaction, then carried on throwing from the same range. Two of three
 participants. P2's baseline run ended on this floor for the same reason.
+
+The debriefs sharpen what kind of failure this was. Asked what they expected
+to happen, **both P1 and P2 said they expected a thrown rock to distract the
+guard** — which is exactly what the mechanic is for. P2 said the same again at
+the retest. The players' mental model was correct; the game was not honouring
+it. That distinguishes a broken rule from an unintuitive one, and it is why
+the fix is in the rule (5.6) rather than only in the explanation (5.7).
 
 **Diagnosis:** A thrown rock always travelled its full `kF3RockThrowRange` of
 8 units and never stopped at the guard. The guard hears a landing within
