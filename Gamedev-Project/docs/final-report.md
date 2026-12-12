@@ -2,7 +2,7 @@
 ## Final design and testing report — CAP4052 Phase III
 
 **Team:** Pedro Re, 6409617 · Remberto Silva, 6441494
-**Release build:** `[COMMIT HASH]` · **Baseline build:** `fdc321d` (21 Nov 2026)
+**Release build:** `2f27406` (11 Dec 2026) · **Baseline build:** `fdc321d` (21 Nov 2026)
 **Tested on:** MacBook Pro (Mac16,1), Apple M4, 16 GB, macOS 26.5.2 (25F84),
 Apple clang 21.0.0, CMake 4.2.1, Ninja 1.13.2
 
