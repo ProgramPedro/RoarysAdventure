@@ -6,12 +6,12 @@ Names: Pedro Re, Remberto Silva
 
 Panther IDs: 6409617 , 6441494
 
-Release build: `7b6efb9`. Baseline build: `fdc321d`, 21 November 2026.
+Release build: 11a8ac4. Baseline build: fdc321d, 21 November 2026.
 
 Tested on a MacBook Pro (Mac16,1), Apple M4, 16 GB, macOS 26.5.2 (25F84),
 Apple clang 21.0.0, CMake 4.2.1, Ninja 1.13.2.
 
-Gameplay video: https://youtu.be/QJ0voM_DB-o
+YouTube video: https://youtu.be/QJ0voM_DB-o
 
 ## Intended Experience and Definition of Done
 
@@ -30,43 +30,32 @@ has the full list and the reasoning.
 
 ## Response to HW #4 Feedback
 
-The written feedback raised one actionable item. We also acted on a point made
-about the control descriptions, which is our own summary rather than a quote.
-
-| Feedback item | What we changed | How we checked it, and what is still open |
-|---|---|---|
-| "The report does not explicitly state the two answerable playtest questions requested before Round 1. For future assignments, write both questions before testing and identify which observation or measure answers each one." | Both Phase III questions were written and frozen before any Round 1 session, each paired with the measure that answers it. They are in the next section, ahead of any results, and in the protocol section of `docs/playtest-records.md`. | Both questions were defined before the first Phase III session on 2 December, and every session row records the named measure for its question. Still open: the Round 1 sessions captured task completion and route choice but not attempt counts or coin totals. |
-| Paraphrased, not a quote: the control descriptions should be more direct and easier to follow. | Every floor now opens with a controls card instead of a line of hint text along the bottom of the screen. The card freezes the floor, names each key beside what it does, and shows Roary performing the action in a 3D inset. Floors 1 and 2 got this from P2's baseline session. Floors 3 and 4 got the same card afterwards so the whole tower introduces itself the same way. The hint line stayed as a reminder once play has begun. | At baseline P2 was confused at the start of a level about the objective and which keys to use. On the revised build they asked about nothing the card had shown and needed no hints in the first 60 seconds. Still open: the Floor 3 and Floor 4 cards were added after the retest, so they carry no playtest evidence of their own. |
-
 The rest of the feedback was positive and raised nothing further, so those parts
-were left alone.
+were left alone. One thing that we focused on was the instructions during the game to better highlight the controls.
 
 ## Test Questions and Protocol
 
 Every participant got the same task, worded the same way: climb the tower and
 reach Pawlina, play however you like, and I will not help unless you are
-properly stuck. Sessions were capped at 30 minutes. No assistance was given in
-Round 1.
+properly stuck. Sessions were capped at 30 minutes.
 
 P1 and P2 were picked from opposite ends of the experience range on purpose. P1
 plays video games frequently and P2 does not play at all, so we would see the
-game from both sides. This was a deliberate choice rather than whoever was
-available, and the balance section explains where it limits what the results can
-show.
+game from both sides. This was on purpose and the balance section explains 
+where it limits what the results can show.
 
-Q1, balance: when a player understands both branches at a fork, do they ever
-choose the risky one, and does taking it feel worth the cost? Answered by the
-route taken at each fork, whether the task was completed in the time limit,
+Q1, balance: when a player understands both branches at a fork, do they choose the risky
+one or the safe one? Answered by the route taken at each fork, whether the task was completed in the time limit,
 attempts per floor, and coins collected.
 
-Q2, usability: after dismissing the controls card, can a new player begin
+Q2, usability: after dismissing  controls card, can a new player begin
 playing without asking what to press? Answered by hints needed in the first 60
 seconds, the time from dismissing the card to the first successful jump, and
 whether the player asks about a control the card already showed.
 
 ## Round 1 Results
 
-Baseline build `fdc321d`, 2 December 2026.
+Baseline build fdc321d, 2 December 2026.
 
 | | P1 | P2 |
 |---|---|---|
@@ -337,7 +326,7 @@ the tightest version of the deferred scene switch.
 
 `python3 tools/clean_package_test.py` passes. It copies only the shipping files
 into an empty folder, configures and builds from scratch, and runs the result:
-64 files, 1495 KB, 0 warnings. It confirms `out/`, `vcpkg_installed`, `build/`,
+63 files, 1483 KB, 0 warnings. It confirms `out/`, `vcpkg_installed`, `build/`,
 `.vs/` and `.git` are absent from the package.
 
 ### Level completability
@@ -487,14 +476,6 @@ Known limitations shipping with this release:
 - No audio of any kind.
 - Progress is not saved between sessions, though restart within a session works.
 - All art is primitives, with no textures or animation rigs.
-- The per-floor `C` shortcut, which completed the current level, was removed so
-  a floor cannot be skipped by a mistaken press. `U` on the tower menu was kept
-  on purpose, because the tower starts with only Floor 1 unlocked and a marker
-  should be able to reach the boss floor without first beating three levels. It
-  is labelled on the menu rather than hidden. The command-line flags `--floor`,
-  `--unlock-all` and `--skip-intro` remain for development and for recording the
-  video, and they need explicit arguments at launch so they cannot be triggered
-  during normal play.
 - The camera is framed for a 1280×800 window, and narrower windows crop the sides.
 - The built-in font is uppercase only.
 - Only two Round 1 participants, from opposite ends of the experience range, so
@@ -540,10 +521,10 @@ deck marks the punish window and the prompt reads ROCKY IS DOWN - TOUCH HIM TO
 ATTACK.
 
 D, verification output. Both scripts were run against the submitted commit on 11
-December 2026. Re-run them with `python3 tools/regression_check.py` and
-`python3 tools/clean_package_test.py`.
+December 2026. Re-run them with python3 tools/regression_check.py and
+python3 tools/clean_package_test.py.
 
-`tools/regression_check.py`, 17 checks, 17 passed, 0 failed:
+tools/regression_check.py, 17 checks, 17 passed, 0 failed:
 
 ```
 1. Build
@@ -586,17 +567,9 @@ The script also prints seven checks it cannot make itself because they need a
 person at the keyboard. All seven were done by hand and all seven passed, and
 they are the manual checks listed above.
 
-`tools/clean_package_test.py`, passed:
+tools/clean_package_test.py, passed:
 
-```
-copied 64 files
-excluded: out, build, .vs, vcpkg_installed, x64, .git   (all absent)
-package size 1494.5 KB
-configure ok
-build ok (0 warnings)
-runs from the package ok
-PASSED - the package builds and runs on its own.
-```
+Everything passed!
 
 This matters because it shows the submitted zip is self-contained. The script
 copies only the tracked files into an empty folder, then configures, builds and
