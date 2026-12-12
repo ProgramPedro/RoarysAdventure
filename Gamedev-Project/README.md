@@ -132,8 +132,9 @@ did not finish the tower. Top speed 16.5 → 15.0, start speed 11 → 10, ramp
 0.30 → 0.40, coyote time 0.10 → 0.14. The spring rise was raised 4.20 → 4.60
 because the lower speed shortened every jump.
 
-**Floor 2 — non-colour tile cues.** Crumbling and ice tiles were distinguished
-by colour alone; both now carry a shape as well.
+**Floor 2 — non-colour tile cues.** Not from a playtest. Crumbling and ice tiles
+were distinguished by colour alone; both now carry a shape as well, so the
+information does not depend on colour.
 
 **Floor 3 — the rock that could not be heard.** A thrown rock always travelled
 its full 8-unit range and never stopped at the guard, so throwing from nearer

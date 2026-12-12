@@ -30,7 +30,7 @@ such below.
 | Round | Build | Notes |
 |---|---|---|
 | Round 1 baseline | `fdc321d` | forks and the long tunnel present; no checkpoints, no depth cue, no controls card, the launch-pad landing bug still live |
-| Round 2 revised | `7f2f8e1` | adds the controls card, checkpoints, depth cue, launch-pad fix, Floor 2 softening, tile shape cues |
+| Round 2 revised | `7f2f8e1` | adds the controls card, checkpoints, depth cue, launch-pad fix, Floor 2 softening, tile shape cues, the rock dead-zone fix and the aim preview |
 
 Both questions were defined before any Round 1 session, which is what the HW #4
 feedback asked for.

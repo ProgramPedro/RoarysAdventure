@@ -94,12 +94,17 @@ least on the baseline, since P2 was confused at the start of a level.
 
 Attempt counts and coin totals were not recorded because both sessions were run
 informally and written up afterwards. "More attempts, less time" is therefore
-the facilitator's observation rather than a measurement. This was corrected for
-P3 and for the retest.
+the facilitator's observation rather than a measurement. From P3 onward we wrote
+the Q2 measures down at the session instead of afterwards, so hints, time to
+first jump and whether a shown control was asked about are real numbers for P3
+and the retest. Coins and attempt counts were still never captured, in any of
+the four sessions.
 
 ## Revisions
 
-Six changes came out of Round 1 evidence, across three areas.
+Six changes came out of Round 1 evidence, across three areas. A seventh, the
+tile shape cues, came from the assignment rather than from a tester and is
+marked as such below.
 
 **All floors, a controls card.** P2, who does not play games, was confused at
 the start of a level about the objective and the controls. The screen now
@@ -140,10 +145,12 @@ reach the end of Floor 2 with time left to finish the tower. The intent is not
 that every player clears Floor 2, only that it stops being the single place
 where a session ends.
 
-**Floor 2, non-colour tile cues.** Crates, springs and speed tiles were already
-told apart by shape, but crumbling and ice tiles differed only in hue. Crumbling
-now carries a dark irregular crack and ice four bright studs in a regular grid,
-so the two can be told apart without relying on colour.
+**Floor 2, non-colour tile cues.** No tester raised this one. The assignment asks
+that where important information depends on colour or sound there is another
+useful cue, and crumbling and ice tiles differed only in hue, while crates,
+springs and speed tiles were already told apart by shape. Crumbling now carries a
+dark irregular crack and ice four bright studs in a regular grid, so the two can
+be told apart without relying on colour.
 
 **Floor 3, the rock that could not be heard.** P1 reported the throwing mechanic
 as unreliable and said the guard was not always alerted when it should have
@@ -235,13 +242,14 @@ read as unreliable rather than as something they were doing wrong.
 
 Four things limit what this comparison proves. P2 has now played twice, so part
 of the improvement is learning the game rather than the changes, and completing
-a tower they had already seen two thirds of is easier the second time. Six
-revisions shipped in one build, so this session cannot say which change produced
-which effect; the Floor 2 and Floor 3 results are separable only because they
-concern different floors and different failure modes, and the controls card and
-the depth cue are not separable at all. One returning participant is a formative
-check rather than evidence about players in general, and three of the four
-sessions in this round ending in completion is a count, not a rate. Finally,
+a tower they had already seen two thirds of is easier the second time. All seven
+revisions shipped in one build, along with the Floor 1 checkpoints, so this
+session cannot say which change produced which effect; the Floor 2 and Floor 3
+results are separable only because they concern different floors and different
+failure modes, and the controls card and the depth cue are not separable at all.
+One returning participant is a formative check rather than evidence about players
+in general, and three of the four sessions across the whole phase ending in
+completion is a count, not a rate. Finally,
 P2's account of where their baseline run ended was given six days later at this
 session; the original notes have the Floor 2 stall as the headline and no Floor 3
 comment. The two are consistent, a slow Floor 2 then a hard stop on Floor 3, but
@@ -329,7 +337,7 @@ the tightest version of the deferred scene switch.
 
 `python3 tools/clean_package_test.py` passes. It copies only the shipping files
 into an empty folder, configures and builds from scratch, and runs the result:
-63 files, 1483 KB, 0 warnings. It confirms `out/`, `vcpkg_installed`, `build/`,
+64 files, 1495 KB, 0 warnings. It confirms `out/`, `vcpkg_installed`, `build/`,
 `.vs/` and `.git` are absent from the package.
 
 ### Level completability
@@ -368,10 +376,10 @@ frames that missed a 60 Hz budget of 16.7 ms and a 30 Hz one of 33.3 ms.
 
 The average is reported next to the worst frame on purpose, because a game
 holding 120 fps that drops one 40 ms frame reads as smooth with a stutter and an
-average hides that completely. Floor 2 is the heaviest scene, since it draws up
-to 26 segments of tunnel across four faces, and it is the only one with a
-meaningful count of frames over a 60 Hz budget. No frame anywhere went over 33
-ms, so no hitch should be visible.
+average hides that completely. Floor 2 is the heaviest scene, since it draws 26
+segments of tunnel ahead and three behind across four faces, and it is the only
+one with a meaningful count of frames over a 60 Hz budget. No frame anywhere went
+over 33 ms, so no hitch should be visible.
 
 No stutter was noticed while playing on the tested machine, including on Floor 2
 where the 22 over-budget frames happen. That matches the numbers, since a 28 ms
@@ -398,19 +406,27 @@ Complete play:
 Restart and transitions, where the assignment asks for at least two consecutive
 restarts:
 
-- [x] Press R twice in a row mid-level on Floor 1, and the HUD, lives and coins reset
-- [x] Lose all three hearts on the Top Floor twice in a row, and the fight resets both times with Rocky back to full health and the bosses back to phase 1
-- [x] Get caught on Floor 3 twice in a row, and Roary returns to the start with paws already collected kept and rocks not refilled
+- [x] Press R twice in a row mid-level on Floor 1, and the HUD, lives and coins
+      reset
+- [x] Lose all three hearts on the Top Floor twice in a row, and the fight
+      resets both times with Rocky back to full health and the bosses back to
+      phase 1
+- [x] Get caught on Floor 3 twice in a row, and Roary returns to the start with
+      paws already collected kept and rocks not refilled
 - [x] Complete a floor, re-enter it from the tower, complete it again
 - [x] Dismiss a controls card, and play begins immediately on all four floors
 - [x] Press Esc during a controls card, and it leaves to the tower without starting
 
 Edge cases:
 
-- [x] Press keys during the Top Floor win banner, and the input does not leak into the next scene or re-trigger the ending
-- [x] Dash at the exact moment Rocky's charge connects, and the invincibility wins so no heart is lost
-- [x] Throw the last rock while the guard is already distracted, and the counter reaches zero with the alert timer restarting rather than stacking
-- [x] Reach the Floor 3 door on the same frame the last paw is collected, and the door opens rather than needing a second approach
+- [x] Press keys during the Top Floor win banner, and the input does not leak
+      into the next scene or re-trigger the ending
+- [x] Dash at the exact moment Rocky's charge connects, and the invincibility
+      wins so no heart is lost
+- [x] Throw the last rock while the guard is already distracted, and the counter
+      reaches zero with the alert timer restarting rather than stacking
+- [x] Reach the Floor 3 door on the same frame the last paw is collected, and
+      the door opens rather than needing a second approach
 
 The README, this report, the video and the source all describe the same release
 build.
@@ -573,9 +589,9 @@ they are the manual checks listed above.
 `tools/clean_package_test.py`, passed:
 
 ```
-copied 63 files
+copied 64 files
 excluded: out, build, .vs, vcpkg_installed, x64, .git   (all absent)
-package size 1483.2 KB
+package size 1494.5 KB
 configure ok
 build ok (0 warnings)
 runs from the package ok
