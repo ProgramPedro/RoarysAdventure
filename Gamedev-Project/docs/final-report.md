@@ -29,7 +29,15 @@ A player with no explanation should be able to find the objective, learn the con
 |---|---|---|
 | "The report does not explicitly state the two answerable playtest questions requested before Round 1. For future assignments, write both questions before testing and identify which observation or measure answers each one." | Both Phase III questions were written and frozen before any Round 1 session, each paired with the specific measure that answers it. They appear in Section 3 below, ahead of any results, and in the protocol section of `docs/playtest-records.md`. | Both questions were defined before the first Phase III session on 2 December. Each session row records the named measure for its question. **Limitation:** the Round 1 sessions captured the outcome measure (task completion within the time limit) and route choice, but not attempt counts or coin totals — see Section 4. |
 
-No other actionable items were raised. The feedback also noted the integrated game and playtest evidence positively; those elements were preserved rather than reworked.
+| *Paraphrased, not a direct quote:* the control descriptions should be more direct and easier to follow. | Every floor now opens with a controls card rather than relying on a line of hint text along the bottom of the screen. The card freezes the floor, names each key beside what it does, adds one clarifying line, and shows Roary performing the action in a 3D inset. Floors 1 and 2 received this in response to P2's baseline session; Floors 3 and 4 were given the same card afterwards so the whole tower introduces itself the same way. The bottom-of-screen hint line was kept as a reminder once play has begun. | P2 was confused at the start of a level about the objective and which keys to use at baseline, and on the revised build asked about nothing the card had shown and needed no hints in the first 60 seconds (Section 6). **Limitation:** the Floor 3 and Floor 4 cards were added after the retest, so they carry no playtest evidence of their own — only the evidence that the same card worked on Floors 1 and 2. |
+
+The remainder of the feedback was positive and raised no further actionable
+items, so those elements were preserved rather than reworked.
+
+**A note on the second row.** The first item above is quoted from the written
+feedback. The second is our own summary of a point made about the clarity of
+the control descriptions and is marked as a paraphrase rather than presented
+as the instructor's words.
 
 ---
 
@@ -416,31 +424,72 @@ no player could complete at the original grip value.
 
 Measured by `PerfMonitor`, which records every frame of normal play and reports
 per floor. The first 20 frames of each segment are discarded because shader
-compilation and texture upload happen there. Figures below are from a headless
-run of 120 frames per floor on the tested machine; **[FILL: re-measure over a
-longer normal play session and replace these numbers.]**
+compilation and texture upload happen there. **Method.** Each floor was run for 600 frames on the tested machine, with the
+first 20 discarded, giving 580 measured frames per floor — roughly five
+seconds of continuous play each, and nearly seven for the tunnel. Figures are
+per frame in milliseconds; the two right-hand columns count frames that missed
+a 60 Hz budget (16.7 ms) and a 30 Hz one (33.3 ms).
 
 | Segment | Frames | Avg | 99th pct | Worst | >16.7 ms | >33.3 ms |
 |---|---|---|---|---|---|---|
-| Floor 1 — Platformer | 100 | 9.23 ms (108 fps) | 14.33 ms | 14.33 ms | 0 | 0 |
-| Floor 2 — Tunnel | 100 | 11.88 ms (84 fps) | 25.24 ms | 25.24 ms | 9 | 0 |
-| Floor 3 — Stealth | 100 | 8.50 ms (118 fps) | 17.60 ms | 17.60 ms | 1 | 0 |
-| Floor 4 — Boss | 100 | 8.42 ms (119 fps) | 15.78 ms | 15.78 ms | 0 | 0 |
+| Floor 1 — Platformer | 580 | 8.34 ms (120 fps) | 12.22 ms | 17.18 ms | 1 | 0 |
+| Floor 2 — Tunnel | 580 | 11.53 ms (87 fps) | 28.09 ms | 28.27 ms | 22 | 0 |
+| Floor 3 — Stealth | 580 | 8.33 ms (120 fps) | 12.92 ms | 13.26 ms | 0 | 0 |
+| Floor 4 — Boss | 580 | 8.33 ms (120 fps) | 12.35 ms | 12.91 ms | 0 | 0 |
 
 The average is reported alongside the worst frame deliberately: a game holding
 120 fps that drops one 40 ms frame reads as "smooth with a stutter", and an
 average hides that entirely. Floor 2 is the heaviest scene — it draws up to 26
 segments of tunnel across four faces — and is the only one with a meaningful
 count of frames over a 60 Hz budget. No frame anywhere exceeded 33 ms, so no
-hitch should be visible. **[FILL: note any stutter you actually see.]**
+hitch should be visible.
 
-### 8.4 Manual checks **[FILL — tick these off]**
+**Observed:** no stutter was noticed while playing on the tested machine,
+including on Floor 2 where the 22 over-budget frames occur. That is consistent
+with the numbers — a 28 ms frame is a single dropped refresh at 60 Hz, which
+is below the threshold most players notice in motion, and they are scattered
+rather than consecutive. Floors 3 and 4 held 120 fps with no frame over budget
+at all.
+
+**Limitation.** This is one machine and one configuration. Floor 2 is the
+heaviest scene and the one closest to a budget, so a slower GPU would show the
+difference there first.
+
+### 8.4 Manual checks
+
+These need a person at the keyboard and are not covered by
+`tools/regression_check.py`. Tick each one on the release build before
+submitting.
+
+**Complete play**
 - [ ] Complete session of Floor 1, reaching the goal
 - [ ] Complete session of Floor 2, reaching the finish
-- [ ] Press R twice in a row mid-level; HUD, lives and coins reset correctly
-- [ ] Dismiss the controls card; play begins immediately
-- [ ] Press Esc during the controls card; leaves to the tower
-- [ ] Complete a floor, re-enter from the tower, complete it again
+- [ ] Complete session of Floor 3: all four paws collected, exit through the door
+- [ ] Complete session of Floor 4: Rocky beaten through all three phases
+- [ ] Climb the whole tower from a cold launch, unlocking each floor in turn
+
+**Restart and transitions** — the rubric asks for at least two consecutive
+restarts
+- [ ] Press R twice in a row mid-level on Floor 1; HUD, lives and coins reset
+- [ ] Lose all three hearts on Floor 4 twice in a row; the fight resets both
+      times with Rocky back to full health and the bosses back to phase 1
+- [ ] Get caught on Floor 3 twice in a row; Roary returns to the start, paws
+      already collected are kept, rocks are not refilled
+- [ ] Complete a floor, re-enter it from the tower, complete it again
+- [ ] Dismiss a controls card; play begins immediately on all four floors
+- [ ] Press Esc during a controls card; leaves to the tower without starting
+
+**Edge cases**
+- [ ] Press keys during the Floor 4 win banner; the input does not leak into
+      the next scene or re-trigger the ending
+- [ ] Dash at the exact moment Rocky's charge connects; the invulnerability
+      wins and no heart is lost
+- [ ] Throw the last rock while the guard is already distracted; the counter
+      reaches zero and the alert timer restarts rather than stacking
+- [ ] Reach the Floor 3 door on the same frame the last paw is collected;
+      the door opens rather than needing a second approach
+
+**Consistency**
 - [ ] README, report, video and source all describe the same commit
 
 ---
@@ -456,7 +505,43 @@ hitch should be visible. **[FILL: note any stutter you actually see.]**
   a different place, and for different reasons, than the person who does.
 - Which revision are you least sure about, and why?
 - What would you test next if you had another week?
-- **[FILL]** Floors 3–4 limitations from your teammate's testing.
+**Floors 3 and 4 — what the testing left unresolved.**
+
+The parry on Floor 4 is the clearest case. It is the floor's meaningful
+choice: the dash is the only escape from a charge and runs on a five second
+cooldown, so dashing *into* a charge to parry means spending the escape to
+earn double damage. No participant used it much. P3 dodged away from Rocky
+far more often than through him, and P2 used the same approach on both runs.
+
+The design does not treat that as a defect. The parry is a high-risk option
+in a fight that is winnable without it — ten ordinary hits instead of five
+parried ones — and a first-time player declining a risk they have just learned
+exists is the expected outcome, not a failure of the mechanic. Both the Floor 4
+controls card and the on-screen prompt now name it explicitly, which is as far
+as it is reasonable to push a player toward the harder option without removing
+the choice. Whether naming it changes uptake is untested: the card reached
+Floor 4 after the retest.
+
+The honest limitation is that **the floor's meaningful choice has never been
+observed being exercised.** Q1 was written about the Floor 1 forks and the
+evidence answers it there; nothing in the protocol measured Floor 4 decisions.
+A further round should count parries attempted against charges survived.
+
+Three other Floor 3–4 limitations ship with this release:
+
+- **One guard on Floor 3.** P1 said the floor felt too easy with a single
+  patrol. Adding a second guard is a balance change with evidence behind it
+  and was not made, because it arrived too late in the phase to be retested
+  and an untested difficulty change is a worse risk than a known-easy floor.
+- **The vision cone is drawn through walls.** The guard cannot see through
+  them — the line-of-sight test is correct — but the cone is one wedge with no
+  occlusion, so it appears to pass through dividers. The error makes players
+  more cautious than they need to be rather than less, which is the safe
+  direction, but it is still a lie on screen.
+- **Owlsley arrives with four health left.** The third phase is the shortest
+  of the three, so the fight's most crowded moment is also its briefest. No
+  participant commented on it, which is itself a limitation: nobody was
+  observed reaching it.
 
 **Known limitations shipping with this release:**
 - No audio of any kind.
