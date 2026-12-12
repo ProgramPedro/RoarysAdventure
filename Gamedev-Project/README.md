@@ -56,6 +56,8 @@ Enter or Space: enter the selected floor
 
 Mouse: hover a floor to select it, click to enter
 
+U: unlock every floor, so the tower can be marked without playing through
+
 Esc: quit
 
 
@@ -156,9 +158,10 @@ next hit does double damage.
 
 ### Release preparation
 
-**Debug shortcuts removed.** `C` (complete the current floor) and `U` (unlock
-every floor) no longer exist, so a floor cannot be skipped by a mistaken key
-press. The command-line flags `--floor`, `--unlock-all` and `--skip-intro`
+**Per-floor skip removed.** `C`, which completed the current level, no longer
+exists, so a floor cannot be skipped by a mistaken key press. `U` on the tower
+menu was kept so a marker can reach the boss floor without beating three
+levels first; it is labelled on the menu. The command-line flags `--floor`, `--unlock-all` and `--skip-intro`
 remain for development and for recording the video; they need explicit
 arguments at launch and cannot be triggered during play.
 
@@ -356,7 +359,7 @@ Progress is not saved between sessions.
 
 The built in font is uppercase letters only.
 
-The in-game debug shortcuts were removed for this release. The command line flags --floor, --unlock-all and --skip-intro remain for development and for recording the demonstration video; they require explicit arguments at launch and cannot be triggered during normal play.
+The per-floor C shortcut was removed. U on the tower menu unlocks every floor and was kept deliberately so the game can be marked without playing three levels first. The command line flags --floor, --unlock-all and --skip-intro remain for development and for recording the demonstration video; they require explicit arguments at launch and cannot be triggered during normal play.
 
 The camera is framed for a 1280 by 800 window, so narrower windows crop the sides.
 

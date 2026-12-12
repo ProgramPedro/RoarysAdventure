@@ -1,9 +1,6 @@
 # Definition of done — Roary's Adventure, Phase III
 
 > **This is a draft. The scope calls in it are the team's to make, not Claude's.**
-> Read every line marked **[CONFIRM]** and change it if you disagree. Delete
-> this note before submitting.
-
 HW#5 Section 1 asks for a short definition of done written *before* adding more
 work, so that "finished" means something specific rather than "we ran out of
 time".
@@ -20,10 +17,12 @@ A player who sits down with no explanation should be able to find the
 objective, learn the controls from the card that opens each floor, play a
 floor to a clear win or loss, and restart without relaunching the program.
 
-**[CONFIRM]** Is that the experience you want judged? If the real centre of the
-project is Floors 1–2 and the other two are supporting, say so here — the
-assignment explicitly allows a single well-developed segment to carry the
-phase.
+All four floors are offered as the submitted experience rather than one
+nominated segment. Each is a complete, winnable level with its own mechanic,
+and the tower's unlock chain is the progression that connects them. Phase III
+testing covered all four: Floors 1 and 2 drove four of the revisions, Floor 3
+drove two, and Floor 4 was played to completion by two of the three
+participants.
 
 ## In scope for this release
 
@@ -50,20 +49,34 @@ out on purpose, and an honest list scores better than silence.
   colours. There is no animation rig and no textures.
 - **A difficulty setting.** One tuning for everyone.
 
-**[CONFIRM]** Add anything else you decided not to do, and remove anything here
-you actually intend to finish.
+Also deliberately out of scope for this phase:
+
+- **A second guard on Floor 3.** P1 said one guard makes the floor too easy.
+  It is a balance change with evidence behind it, but it arrived too late to
+  be retested, and shipping an untested difficulty change is the worse risk.
+- **Occlusion on the Floor 3 vision cone.** The guard's sight is correct; only
+  the drawing passes through walls. The error makes players more cautious than
+  they need to be, so it is the safe direction to leave it in.
+- **Rescuing Pawlina.** Beating the top floor completes the tower, but the
+  story's ending is not staged.
 
 ## Known issues shipping with this release
 
-- **[CONFIRM]** Debug shortcuts are still enabled: `C` completes the current
-  floor and `U` unlocks every floor. Decide whether to ship these or gate them
-  behind a flag — a marker who presses `C` skips the level.
+- The per-floor `C` shortcut, which completed the current level, was removed
+  so a floor cannot be skipped by a mistaken press. `U` on the tower menu was
+  kept on purpose: the tower starts with only Floor 1 open, and a marker
+  should be able to reach the boss floor without first beating three levels.
+  It is labelled on the menu.
 - The camera is framed for a 1280×800 window; narrower windows crop the sides.
 - The built-in font is uppercase only.
 - Floor 3: one guard only, and the vision cone draws through walls even though
   the guard cannot see through them.
-- **[CONFIRM]** Anything your teammate's Phase III testing turns up on Floors
-  3–4.
+- Floor 4: the parry has never been observed being used by a participant. It
+  is a high-risk option in a fight winnable without it, and the controls card
+  that names it reached Floor 4 after the retest, so its effect on uptake is
+  untested.
+- Floor 4: Owlsley joins with four of Rocky's ten health left, so the
+  three-boss phase is the shortest of the three.
 
 ## Tested setup
 
@@ -75,8 +88,10 @@ you actually intend to finish.
 | Compiler | Apple clang 21.0.0 |
 | Build | CMake 4.2.1, Ninja 1.13.2, vcpkg manifest mode |
 
-**[CONFIRM]** If your teammate tested on Windows, add that row — the README is
-supposed to name every setup the game was actually verified on.
+Both team members developed and tested on macOS. The project configures for
+Windows through the `windows-x64` preset and Visual Studio 2022, but **no
+Windows machine was used in Phase III**, so that path is unverified and is not
+claimed as a tested setup.
 
 ## What "done" blocks on
 

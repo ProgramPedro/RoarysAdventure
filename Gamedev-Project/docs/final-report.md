@@ -541,10 +541,11 @@ Three other Floor 3–4 limitations ship with this release:
 - No audio of any kind.
 - Progress is not saved between sessions; restart within a session works.
 - All art is primitives; no textures or animation rigs.
-- The in-game debug shortcuts were removed for the release: `C` (complete the
-  current floor) and `U` (unlock every floor) no longer exist, and the hint
-  lines that advertised them are gone. A player can no longer skip a floor by
-  mistake. The command-line flags `--floor`, `--unlock-all` and `--skip-intro`
+- The per-floor `C` shortcut, which completed the current level, was removed
+  so a floor cannot be skipped by a mistaken press. `U` on the tower menu was
+  kept deliberately: the tower starts with only Floor 1 unlocked, and a marker
+  should be able to reach the boss floor without first beating three levels.
+  It is labelled on the menu rather than hidden. The command-line flags `--floor`, `--unlock-all` and `--skip-intro`
   remain for development and for recording the demonstration video; they
   require launching from a terminal with explicit arguments and cannot be
   triggered during normal play.
